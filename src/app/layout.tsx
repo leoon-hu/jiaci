@@ -24,8 +24,26 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 /** 主题在首屏渲染前应用，避免闪烁：读 localStorage 的 aiword.theme */
 const themeScript = `(function(){try{var t=localStorage.getItem('aiword.theme');if(t==='light'||t==='dark'){document.documentElement.setAttribute('data-theme',t)}}catch(e){}})();`;
-/** 基础 PWA：注册 Service Worker（仅生产环境） */
-const swScript = `if('serviceWorker' in navigator && location.hostname!=='localhost'){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}`;
+/** 开发包的 URL 会跨编译复用。清理逻辑随 HTML 下发，旧客户端脚本损坏时也能运行。 */
+const swScript = process.env.NODE_ENV === "production"
+  ? `if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+       window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+     }`
+  : `(async () => {
+       if (!('serviceWorker' in navigator)) return;
+       const sw = navigator.serviceWorker;
+       const script = new URL('/sw.js', location.origin).href;
+       const controlled = sw.controller?.scriptURL === script;
+       const reg = await sw.getRegistration('/');
+       const ours = reg && [reg.active, reg.waiting, reg.installing].some(worker => worker?.scriptURL === script);
+       if (!ours && !controlled) return;
+       if (ours) await reg.unregister();
+       if ('caches' in window) {
+         const names = await caches.keys();
+         await Promise.all(names.filter(name => /^aiword-v\\d+$/.test(name)).map(name => caches.delete(name)));
+       }
+       if (controlled) location.reload();
+     })().catch(() => {});`;
 /**
  * 安装引导（需求 4.1）：Chromium 的 beforeinstallprompt 可能在 React 挂载前就抛出，这里先截下来存到 window，
  * 并压掉浏览器自己的安装小条（由应用内横幅统一引导，见 lib/client/install.ts）；装完记一笔，横幅与设置入口不再出现

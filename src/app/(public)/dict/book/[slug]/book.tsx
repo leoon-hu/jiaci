@@ -1,3 +1,4 @@
+import { jsonLdScript } from "@/lib/safe-markup";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { bookBySlug } from "@/lib/public-books";
@@ -34,7 +35,7 @@ export async function BookPage({ slug, page }: { slug: string; page: number }) {
   ];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }} />
       <BookList data={data} />
     </>
   );

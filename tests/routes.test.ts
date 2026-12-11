@@ -67,3 +67,13 @@ describe("拿拼写当路径的地方，同级不能有静态段", () => {
     expect(entries("(public)/dict/book", "file")).toEqual([]);
   });
 });
+
+describe("顶层的动态段只有后台一个", () => {
+  // src/app/[seg] 是后台（需求 3.10）：入口不对就 404，所以所有不存在的一段路径都会落到它。
+  // 再加一个顶层动态段会与它冲突；静态段（login、dict、api…）照常优先匹配
+  it("src/app 下只有 [seg] 一个动态目录，后台的接口只有一个兜底路由", () => {
+    const top = readdirSync(new URL("../src/app", import.meta.url), { withFileTypes: true }).filter((e) => e.isDirectory() && e.name.startsWith("[")).map((e) => e.name);
+    expect(top).toEqual(["[seg]"]);
+    expect(readdirSync(new URL("../src/app/[seg]/api", import.meta.url))).toEqual(["[...op]"]);
+  });
+});

@@ -117,8 +117,8 @@ async function sync() {
     const old = chunk.filter((s) => existing.has(s) && fields.has(s));
     for (let j = 0; j < old.length; j += 200) {
       const part = old.slice(j, j + 200);
-      await prisma.$transaction(part.map((s) => prisma.word.update({ where: { spelling: s }, data: { ...fields.get(s)!, dictSource: "ecdict", dictUpdatedAt: new Date() } })));
-      updated += part.length;
+      const changes = await prisma.$transaction(part.map((s) => prisma.word.updateMany({ where: { spelling: s, OR: [{ dictSource: null }, { dictSource: { not: "admin" } }] }, data: { ...fields.get(s)!, dictSource: "ecdict", dictUpdatedAt: new Date() } })));
+      updated += changes.reduce((sum, row) => sum + row.count, 0);
     }
     process.stdout.write(`写入 ${Math.min(i + 1000, spellings.length)} / ${spellings.length}\r`);
   }

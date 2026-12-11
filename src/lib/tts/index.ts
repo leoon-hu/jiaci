@@ -9,7 +9,7 @@ import { getConfig, getConfigInt } from "../config";
 import { prisma as defaultPrisma } from "../db";
 import { synthesizeEdge } from "./edge";
 import { synthesizeKokoro } from "./kokoro";
-import { VOICE_KEYS, clipRelPath, isVoiceKey, normalizeText, textHash, type AudioKind, type VoiceKey } from "./text";
+import { VOICE_KEYS, clipRelPath, clipUrlPath, parseAudioPath, isVoiceKey, normalizeText, textHash, type AudioKind, type VoiceKey } from "./text";
 
 export type TtsProviderName = "edge" | "kokoro";
 export type TtsConfig = {
@@ -78,6 +78,7 @@ const inflight = new Map<string, Promise<ClipResult>>();
  */
 export async function ensureClip(cfg: TtsConfig, kind: AudioKind, rawText: string, voice: string, db: PrismaClient = defaultPrisma, fast = false): Promise<ClipResult> {
   const text = normalizeText(rawText);
+  if (!parseAudioPath(clipUrlPath(kind, voice, text).split("/"))) throw new Error("音频文件名或音色不合法");
   const relPath = clipRelPath(kind, voice, text);
   const absPath = path.join(audioDir(), relPath);
   const st = await fs.stat(absPath).catch(() => null);

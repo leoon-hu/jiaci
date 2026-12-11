@@ -194,7 +194,7 @@ model Word {
   exchange      String?
   /// 显示用词头（保留原大小写，如 Monday、China）；空表示与 spelling 相同
   display       String?
-  /// 词典字段来源：ecdict / manual；空表示尚无词典数据
+  /// 词典字段来源：ecdict / manual（内置补充）/ admin（后台校订）；空表示尚无词典数据
   dictSource    String?   @map("dict_source")
   /// 词典字段更新时间
   dictUpdatedAt DateTime? @map("dict_updated_at")
@@ -428,6 +428,7 @@ model WordAiRequest {
   @@index([userId, createdAt])
   @@index([ip, createdAt])
   @@index([spelling, createdAt])
+  @@index([createdAt(sort: Desc), id])
   @@map("word_ai_request")
 }
 
@@ -452,7 +453,7 @@ model WordAiBan {
   @@map("word_ai_ban")
 }
 
-/// 用户对词条的问题反馈：只记录，运营方用 SQL 查看处理
+/// 用户对词条的问题反馈，由后台跟进处理
 model WordFeedback {
   /// 反馈 ID
   id        String   @id @default(cuid())
@@ -464,9 +465,12 @@ model WordFeedback {
   content   String   @db.VarChar(500)
   /// 提交时间
   createdAt DateTime @default(now()) @map("created_at")
+  handledAt DateTime? @map("handled_at")
+  handledBy String?   @map("handled_by")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   word      Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
 
+  @@index([handledAt, createdAt])
   @@index([wordId])
   @@index([userId, createdAt])
   @@map("word_feedback")
@@ -561,6 +565,7 @@ model StudyLog {
   @@index([userId, wordId, studiedAt])
   /// 删词时的级联要按 word_id 找行
   @@index([wordId])
+  @@index([studiedAt(sort: Desc), id])
   @@map("study_log")
 }
 
@@ -686,5 +691,76 @@ model AudioClip {
 
   @@id([textHash, voice])
   @@index([voice, status])
+  @@index([updatedAt(sort: Desc), textHash, voice])
   @@map("audio_clip")
+}
+
+/// 后台写操作的记录（需求 3.10 G10）：下线、注销、恢复、封禁、解封、删反馈、删 AI 资料、改配置、清理各记一行；一年后由清理任务删除。
+/// 不挂外键：账号删了记录还在，对象里记的是邮箱
+model AdminLog {
+  /// 记录 ID
+  id        String   @id @default(cuid())
+  /// 操作人：后台账号的用户名（需求 3.10 G1）；邮箱登录时期的记录是当时的管理员邮箱，更早的留空
+  actor     String?
+  /// 操作（user.logout / user.delete / user.restore / ban.add / ban.remove / feedback.delete / ai.delete / config.set / maint.purge / maint.audio_failed）
+  action    String
+  /// 对象：邮箱、拼写、配置键、IP 等，便于人看
+  target    String?
+  /// 细节（JSON）：改配置的旧值与新值（各前 200 字）、清理删了多少行等
+  detail    Json?
+  /// 操作时的客户端 IP
+  ip        String   @db.VarChar(64)
+  /// 操作时间
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("admin_log")
+}
+
+/// 后台账号（需求 3.10 G1）：用户名 + 密码 + 验证器 App 的动态码登录，与 user_profile 无关；没有注册入口，由运营脚本 scripts/admin.ts 建立
+model AdminAccount {
+  /// 账号 ID
+  id                String         @id @default(cuid())
+  /// 用户名（登录用，小写）
+  username          String         @unique
+  /// 密码的 scrypt 哈希：scrypt$N$r$p$盐$哈希
+  passwordHash      String         @map("password_hash")
+  /// 动态码密钥（base32，RFC 6238）
+  totpSecret        String         @map("totp_secret")
+  /// 上一次用过的动态码档序号：同一档及更早的不再接受（防重放）
+  lastTotpStep      Int?           @map("last_totp_step")
+  /// 连续登录失败次数，成功后清零
+  failedCount       Int            @default(0) @map("failed_count")
+  /// 锁定到这个时刻（连续失败太多次）
+  lockedUntil       DateTime?      @map("locked_until")
+  /// 建立时间
+  createdAt         DateTime       @default(now()) @map("created_at")
+  /// 密码最近一次修改时间
+  passwordChangedAt DateTime       @default(now()) @map("password_changed_at")
+  /// 最近一次登录成功时间
+  lastLoginAt       DateTime?      @map("last_login_at")
+  sessions          AdminSession[]
+
+  @@map("admin_account")
+}
+
+/// 后台会话（需求 3.10 G1）：主键是 Cookie 值的 SHA-256，12 小时到期、不续期
+model AdminSession {
+  /// Cookie 值的 SHA-256
+  id        String       @id
+  /// 后台账号
+  accountId String       @map("account_id")
+  /// 登录时的客户端 IP
+  ip        String       @db.VarChar(64)
+  /// 登录时间
+  createdAt DateTime     @default(now()) @map("created_at")
+  /// 最近使用时间
+  lastSeen  DateTime     @default(now()) @map("last_seen")
+  /// 到期时间
+  expiresAt DateTime     @map("expires_at")
+  account   AdminAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@index([expiresAt])
+  @@map("admin_session")
 }

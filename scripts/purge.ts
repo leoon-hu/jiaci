@@ -10,6 +10,6 @@ import { purgeExpired } from "../src/lib/purge";
 const prisma = new PrismaClient();
 
 purgeExpired(prisma)
-  .then((r) => console.log(`已删除注销账号 ${r.users}，过期会话 ${r.sessions}，过期验证码 ${r.otps}，过期的 AI 生成记录 ${r.aiRequests}，过期封禁 ${r.aiBans}`))
+  .then((r) => console.log(`已删除注销账号 ${r.users}，过期会话 ${r.sessions}，过期验证码 ${r.otps}，过期的 AI 生成记录 ${r.aiRequests}，过期封禁 ${r.aiBans}，旧的后台操作记录 ${r.adminLogs}，过期的后台会话 ${r.adminSessions}`))
   .catch((e) => { console.error(e); process.exitCode = 1; })
   .finally(() => prisma.$disconnect());

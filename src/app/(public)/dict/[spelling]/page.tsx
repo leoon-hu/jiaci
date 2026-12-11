@@ -1,3 +1,4 @@
+import { jsonLdScript } from "@/lib/safe-markup";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { loadPublicWord } from "@/lib/public-dict";
@@ -51,7 +52,7 @@ export default async function PublicWordPage({ params }: Props) {
   ];
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ld) }} />
       <PublicWord data={data} />
     </>
   );

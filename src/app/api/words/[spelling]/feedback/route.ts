@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { getOrCreateKnownWord } from "@/lib/dict-db";
 import { isValidWord, normalizeWord } from "@/lib/words";
 
-/** 提交对某个词条的问题反馈（需求 3.2.5「其他操作」）：只写入 word_feedback 表，运营方用 SQL 查看处理 */
+/** 提交对某个词条的问题反馈（需求 3.2.5「其他操作」）：新反馈进入后台待处理列表 */
 export const POST = withUser(async (req, ctx: Params<{ spelling: string }>, user) => {
   const spelling = normalizeWord(safeDecode((await ctx.params).spelling));
   if (!isValidWord(spelling)) throw new ApiError(400, "不是合法的英文单词或短语");

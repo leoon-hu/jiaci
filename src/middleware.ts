@@ -7,7 +7,7 @@ export function middleware(req: NextRequest) {
   // 把路径透给 Server Component：会话过期（Cookie 还在但已失效）时页面要靠它拼出带 next 的登录地址（审计 NU09）
   const pass = () => {
     const headers = new Headers(req.headers);
-    headers.set("x-pathname", pathname);
+    headers.set("x-pathname", pathname + req.nextUrl.search);
     return NextResponse.next({ request: { headers } });
   };
   // 反向代理后 req.nextUrl 的主机是内部的 localhost:3000，跳转地址要按代理传来的协议与主机拼。

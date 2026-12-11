@@ -75,12 +75,19 @@ const WORD_WHERE = `(w.dict_source IS NOT NULL
   OR EXISTS (SELECT 1 FROM wordbook_word m JOIN wordbook b ON b.id = m.wordbook_id AND b.type = 'builtin' WHERE m.word_id = w.id))`;
 
 async function syncWords(local: Db, remote: Db) {
+  type Snapshot = { spelling: string; sig: string; dict_source: string | null; dict_updated_at: Date | null };
+  const cols = `w.spelling, w.dict_source, w.dict_updated_at, ${sigSql(WORD_SIG)} AS sig`;
   const [ls, rs] = await Promise.all([
-    local.$queryRawUnsafe<Array<{ spelling: string; sig: string }>>(`SELECT w.spelling, ${sigSql(WORD_SIG)} AS sig FROM word w WHERE ${WORD_WHERE}`),
-    remote.$queryRawUnsafe<Array<{ spelling: string; sig: string }>>(`SELECT w.spelling, ${sigSql(WORD_SIG)} AS sig FROM word w`),
+    local.$queryRawUnsafe<Snapshot[]>(`SELECT ${cols} FROM word w WHERE ${WORD_WHERE}`),
+    remote.$queryRawUnsafe<Snapshot[]>(`SELECT ${cols} FROM word w`),
   ]);
-  const rmap = new Map(rs.map((r) => [r.spelling, r.sig]));
-  const todo = ls.filter((l) => rmap.get(l.spelling) !== l.sig).map((l) => l.spelling);
+  const rmap = new Map(rs.map(r => [r.spelling, r]));
+  const todo = ls.filter(l => {
+    const r = rmap.get(l.spelling);
+    if (!r) return true;
+    const newerEdit = l.dict_source === "admin" && Number(l.dict_updated_at) > Number(r.dict_updated_at);
+    return r.sig !== l.sig && (r.dict_source !== "admin" || newerEdit);
+  }).map(l => l.spelling);
   const added = todo.filter((s) => !rmap.has(s)).length;
   log(`word：本机可同步 ${ls.length}，线上 ${rs.length}，需要写入 ${todo.length}（新增 ${added}，内容有变 ${todo.length - added}）`);
   if (!todo.length || !APPLY) return;
@@ -100,7 +107,7 @@ async function syncWords(local: Db, remote: Db) {
              bnc, frq, exchange, display, dict_source, dict_updated_at
       FROM (VALUES ${v.sql}) AS t(id, spelling, kind, phonetic, translation, definition, collins, oxford, tags, bnc, frq, exchange, display, dict_source, dict_updated_at)
       ON CONFLICT (spelling) DO UPDATE SET ${WORD_COLS.map((c) => `${c} = EXCLUDED.${c}`).join(", ")}, dict_updated_at = EXCLUDED.dict_updated_at
-      WHERE (${WORD_SIG.map((c) => `word.${c}`).join(", ")}) IS DISTINCT FROM (${WORD_SIG.map((c) => `EXCLUDED.${c}`).join(", ")})
+      WHERE (word.dict_source IS DISTINCT FROM 'admin' OR (EXCLUDED.dict_source = 'admin' AND EXCLUDED.dict_updated_at > word.dict_updated_at)) AND (${WORD_SIG.map((c) => `word.${c}`).join(", ")}) IS DISTINCT FROM (${WORD_SIG.map((c) => `EXCLUDED.${c}`).join(", ")})
       RETURNING (xmax = 0) AS inserted`;
     const r = await upsert(remote, sql, v.params);
     ins += r.ins; upd += r.upd;

@@ -57,3 +57,4 @@ next-env.d.ts
 # 文档与部署脚本只留在本机
 /docs/
 /deploy/
+admin-totp*.png

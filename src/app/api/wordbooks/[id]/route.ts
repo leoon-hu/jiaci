@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { withUser, ok, readJson, ApiError, type Params } from "@/lib/api";
-import { prisma } from "@/lib/db";
-import { getCurrentWordbookId, ownProgressOf, wordbookProgress, wordsOnlyIn } from "@/lib/study";
+import { LONG_TX, prisma } from "@/lib/db";
+import { getCurrentWordbookId, ownProgressOf, wordbookProgress, lockWordbookMembers, wordsOnlyIn } from "@/lib/study";
 
 async function ownedOrBuiltin(userId: string, id: string) {
   const book = await prisma.wordbook.findFirst({ where: { id, OR: [{ type: "builtin" }, { ownerId: userId }] } });
@@ -35,18 +35,19 @@ export const PATCH = withUser(async (req, ctx: Params<{ id: string }>, user) => 
 /** 删除导入 / 自建词库：该词库独有单词的学习记录，以及这本的独立进度（scope = 词库 id）一并删除（需求 3.3.1） */
 export const DELETE = withUser(async (_req, ctx: Params<{ id: string }>, user) => {
   const { id } = await ctx.params;
-  const book = await prisma.wordbook.findFirst({ where: { id, ownerId: user.id } });
-  if (!book) throw new ApiError(404, "词库不存在或不可删除");
-  const members = await prisma.wordbookWord.findMany({ where: { wordbookId: id }, select: { wordId: true } });
-  // 只在本词库出现（用户其它词库与内置词库都不含）的词，清理其个人记录
-  const onlyHere = await wordsOnlyIn(user.id, id, members.map((m) => m.wordId));
-  await prisma.$transaction([
-    prisma.userWordProgress.deleteMany({ where: { userId: user.id, OR: [{ wordId: { in: onlyHere } }, { scope: id }] } }),
-    prisma.userWordNote.deleteMany({ where: { userId: user.id, wordId: { in: onlyHere } } }),
-    // 独立进度的作用域列没有外键，不会随词库级联删除，这里显式清掉
-    prisma.studyLog.deleteMany({ where: { userId: user.id, OR: [{ wordId: { in: onlyHere } }, { scope: id }] } }),
-    prisma.userCurrentWordbook.deleteMany({ where: { userId: user.id, wordbookId: id } }),
-    prisma.wordbook.delete({ where: { id } }),
-  ]);
-  return ok({ deleted: true, clearedWords: onlyHere.length });
+  return prisma.$transaction(async tx => {
+    const book = await tx.wordbook.findFirst({ where: { id, ownerId: user.id }, select: { id: true } });
+    if (!book) throw new ApiError(404, "词库不存在或不可删除");
+    await lockWordbookMembers(tx, id);
+    const members = await tx.wordbookWord.findMany({ where: { wordbookId: id }, select: { wordId: true } });
+    const onlyHere = await wordsOnlyIn(user.id, id, members.map(m => m.wordId), tx);
+    const mine = { userId: user.id, OR: [{ wordId: { in: onlyHere } }, { scope: id }] };
+    await tx.userWordProgress.deleteMany({ where: mine });
+    await tx.userWordNote.deleteMany({ where: { userId: user.id, wordId: { in: onlyHere } } });
+    await tx.studyLog.deleteMany({ where: mine });
+    await tx.userCurrentWordbook.deleteMany({ where: { userId: user.id, wordbookId: id } });
+    const deleted = await tx.wordbook.deleteMany({ where: { id, ownerId: user.id } });
+    if (!deleted.count) throw new ApiError(404, "词库不存在或不可删除");
+    return ok({ deleted: true, clearedWords: onlyHere.length });
+  }, LONG_TX);
 });

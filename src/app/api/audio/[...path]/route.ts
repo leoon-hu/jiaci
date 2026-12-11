@@ -12,6 +12,7 @@ import path from "node:path";
 import { handle } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
+import { serveAudioFile } from "@/lib/tts/serve-file";
 import { audioDir, ensureClip, ttsConfig, voiceAllowed } from "@/lib/tts";
 import { allow, retryAfterMs } from "@/lib/rate-limit";
 import { getConfigInt } from "@/lib/config";
@@ -31,8 +32,6 @@ async function hasFreeSpace(minMb: number): Promise<boolean> {
   } catch { return true; }
 }
 
-const toBody = (buf: Buffer): ArrayBuffer => buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
-
 /**
  * 有 nginx 时把文件发送交给它（性能优化 P1-8）：鉴权与「该不该给」仍在这里判断，通过之后回一个
  * X-Accel-Redirect 指向 internal 的 /_audio/，由 nginx 零拷贝发送，Range 与 304 也由它处理——
@@ -47,22 +46,6 @@ const accelRedirect = (prefix: string, relPath: string) =>
       "Content-Type": "audio/mpeg",
     },
   });
-
-async function serve(req: Request, abs: string, size: number, mtimeMs: number): Promise<Response> {
-  const etag = `"${size}-${Math.floor(mtimeMs)}"`;
-  const base: Record<string, string> = { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable", ETag: etag, "Accept-Ranges": "bytes" };
-  if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: base });
-  const buf = await fs.readFile(abs);
-  const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range") ?? "");
-  if (m && (m[1] || m[2])) {
-    const start = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]));
-    const end = m[1] && m[2] ? Math.min(size - 1, Number(m[2])) : size - 1;
-    if (start > end || start >= size) return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
-    const part = buf.subarray(start, end + 1);
-    return new Response(toBody(part), { status: 206, headers: { ...base, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(part.length) } });
-  }
-  return new Response(toBody(buf), { headers: { ...base, "Content-Length": String(size) } });
-}
 
 export const GET = handle(async (req, { params }: { params: Promise<{ path: string[] }> }) => {
   const parsed = parseAudioPath((await params).path ?? []);
@@ -106,5 +89,5 @@ export const GET = handle(async (req, { params }: { params: Promise<{ path: stri
     st = await fs.stat(abs);
   }
   const accel = process.env.AUDIO_ACCEL?.trim();
-  return accel ? accelRedirect(accel, rel) : serve(req, abs, st.size, st.mtimeMs);
+  return accel ? accelRedirect(accel, rel) : serveAudioFile(req, abs, st.size, st.mtimeMs);
 });

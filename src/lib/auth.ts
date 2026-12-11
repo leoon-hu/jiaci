@@ -14,15 +14,16 @@ import { allow, isOver } from "./rate-limit";
  */
 export const SESSION_COOKIE = "aiword_session";
 
-function secret() {
-  const s = process.env.SESSION_SECRET;
-  if (s) return s;
-  // 生产环境漏配不能静默用公开的默认值：验证码哈希与会话都靠它（审计 F005）
-  if (process.env.NODE_ENV === "production") throw new Error("SESSION_SECRET 未配置：生产环境必须在 .env 里设置");
-  return "dev-secret";
+export function otpSecret() {
+  const value = process.env.SESSION_SECRET;
+  if (process.env.NODE_ENV === "production" &&
+      (!value || value.trim().length < 32 || value.trim() === "replace-with-a-long-random-string")) {
+    throw new Error("请为生产环境配置至少 32 字符的独立随机 SESSION_SECRET");
+  }
+  return value || "dev-secret";
 }
 function hashCode(email: string, code: string) {
-  return createHash("sha256").update(`${secret()}:${email}:${code}`).digest("hex");
+  return createHash("sha256").update(`${otpSecret()}:${email}:${code}`).digest("hex");
 }
 /**
  * 会话表的主键是 Cookie 里那串随机值的 SHA-256：库里不存可直接使用的凭证，库被拖走或备份外泄也冒用不了会话。

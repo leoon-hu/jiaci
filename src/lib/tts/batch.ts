@@ -1,7 +1,7 @@
 /**
  * 批量生成用的公共逻辑（运营脚本 ai:fill / audio:generate 共用）：一词要朗读的文本、登记 audio_text、按并发生成。
  */
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { AiExamplesSchema, parseAi } from "../ai/schema";
 import { wordCore } from "../word-view";
 import { ensureClip, type TtsConfig } from "./index";
@@ -45,7 +45,7 @@ export function targetsOfWord(
 }
 
 /** 登记到 audio_text（已有的跳过）：只有登记过的例句才允许按需合成 */
-export async function registerTexts(db: PrismaClient, targets: AudioTarget[]) {
+export async function registerTexts(db: Prisma.TransactionClient, targets: AudioTarget[]) {
   if (!targets.length) return;
   await db.audioText.createMany({ data: targets.map((t) => ({ textHash: textHash(t.text), kind: t.kind, text: t.text })), skipDuplicates: true });
 }

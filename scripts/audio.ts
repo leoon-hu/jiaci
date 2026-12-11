@@ -18,7 +18,7 @@ import { PrismaClient } from "@prisma/client";
 import { audioDir, ttsConfig } from "../src/lib/tts";
 import { closeEdge } from "../src/lib/tts/edge";
 import { generateClips, jobsOf, registerTexts, targetsOfWord, type AudioJob, type AudioTarget } from "../src/lib/tts/batch";
-import { isVoiceKey, normalizeText, textHash } from "../src/lib/tts/text";
+import { clipRelPath, clipUrlPath, parseAudioPath, isVoiceKey, normalizeText, textHash } from "../src/lib/tts/text";
 import { normalizeWord } from "../src/lib/words";
 
 const prisma = new PrismaClient();
@@ -107,12 +107,30 @@ async function stats() {
   console.log(`磁盘：${disk.files} 个文件，${kb(disk.bytes)}（${audioDir()}）${disk.files === okRows ? "，与记录一致" : `，记录 ok ${okRows} 段，不一致`}`);
 }
 
-async function removeClips(where: { voice?: string; status?: "failed"; textHash?: { in: string[] } }) {
-  const rows = await prisma.audioClip.findMany({ where, select: { textHash: true, voice: true, path: true } });
+async function removeClips(where: { voice?: string; textHash?: { in: string[] } }) {
+  const rows = await prisma.audioClip.findMany({ where, include: { text: true } });
   let removed = 0;
-  for (const r of rows) { await fs.unlink(path.join(audioDir(), r.path)).then(() => removed++).catch(() => {}); }
-  await prisma.audioClip.deleteMany({ where });
-  return { rows: rows.length, removed };
+  const root = await fs.realpath(audioDir()).catch((e: NodeJS.ErrnoException) => {
+    if (e.code === "ENOENT") return null;
+    throw e;
+  });
+  for (const row of rows) {
+    const { kind, text } = row.text;
+    if (!root || !parseAudioPath(clipUrlPath(kind, row.voice, text).split("/"))) continue;
+    const rel = clipRelPath(kind, row.voice, text);
+    if (row.path !== rel) continue;
+    const file = path.join(root, rel);
+    try {
+      // 同时排除父目录或文件本身是符号链接的情况。
+      if (await fs.realpath(file) !== file) continue;
+      await fs.unlink(file);
+      removed++;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    }
+  }
+  const { count } = await prisma.audioClip.deleteMany({ where });
+  return { rows: count, removed };
 }
 
 async function prune() {
@@ -120,8 +138,8 @@ async function prune() {
     const r = await removeClips({ voice: arg("voice") });
     console.log(`音色 ${arg("voice")}：删除记录 ${r.rows} 条，文件 ${r.removed} 个`);
   } else if (has("failed")) {
-    const r = await removeClips({ status: "failed" });
-    console.log(`删除 failed 记录 ${r.rows} 条`);
+    const { count } = await prisma.audioClip.deleteMany({ where: { status: "failed" } });
+    console.log(`删除 failed 记录 ${count} 条`);
   } else if (has("orphans")) {
     // 现在还在用的例句与释义的哈希集合；不在其中的登记连同文件一起删。
     // 按 word 表遍历而不是只查两张 AI 表：没有 AI 资料的词，释义是词典 translation 兜底出来的，

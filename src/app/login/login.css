@@ -11,3 +11,14 @@
 .dev-code{margin:0 0 12px;padding:8px 12px;background:var(--warn-soft);color:var(--warn);border-radius:10px;font-size:13px}
 .legal{text-align:center;font-size:12px;color:var(--faint);margin-top:24px}
 .legal a{color:var(--muted)}
+
+.admin-login{background:radial-gradient(ellipse at 15% 15%,var(--primary-soft),transparent 56%),var(--bg);padding:24px 16px}
+.admin-login .login-card{max-width:430px;padding:clamp(22px,5vw,36px);background:var(--card);border:1px solid var(--border);border-radius:20px;box-shadow:0 14px 48px rgba(26,40,80,.09)}
+.admin-login .login-logo{display:flex;align-items:center;gap:10px;width:auto;height:auto;margin:0 0 30px;color:var(--text);font-weight:700}
+.admin-login .login-logo svg{width:34px;height:34px;border-radius:8px}
+.admin-login .login-title,.admin-login .login-sub{text-align:left}
+.admin-login .login-title{font-size:28px;letter-spacing:-.035em}
+.admin-login .login-sub{margin:8px 0 24px;overflow-wrap:anywhere}
+.admin-login .code-boxes{gap:5px}
+.admin-login .code-boxes input{min-width:0}
+.admin-login .legal{padding-top:18px;border-top:1px solid var(--border);line-height:1.7}
