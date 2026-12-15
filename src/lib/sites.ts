@@ -10,7 +10,7 @@ export interface SisterSite {
 }
 
 export const SISTER_SITES: SisterSite[] = [
-  { name: "同步练-对战版", desc: "人教版小学课本知识点对战游戏", url: "https://tongbulian.jiaci.app" },
+  { name: "同步练-对战版", desc: "人教版小学课本知识点对战游戏", url: "https://tongbulian.app" },
   { name: "拼音学习机", desc: "拼音点读、拼读、测验", url: "https://pinyin.jiaci.app" },
   { name: "识字卡片", desc: "2–4 岁看图听音认知卡片", url: "https://kapian.jiaci.app" },
 ];
