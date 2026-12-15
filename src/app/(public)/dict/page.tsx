@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import BookCover from "@/components/BookCover";
+import { IconChevron } from "@/components/Icons";
 import { loadPublicBooks } from "@/lib/public-dict";
 
 export const revalidate = 86400;
@@ -23,26 +25,41 @@ export default async function DictIndex() {
     ["海外生活", books.filter((b) => b.name.startsWith("海外生活")).map((b) => b.name)],
   ];
   const byName = new Map(books.map((b) => [b.name, b]));
+  const shelves = groups.map(([title, names]) => ({
+    title, list: names.map((n) => byName.get(n)).filter((b): b is NonNullable<typeof b> => !!b),
+  })).filter(({ list }) => list.length);
+
   return (
     <div className="pub-index">
-      <header className="page-head"><div><h1 className="page-title">词典与词汇表</h1><p className="page-sub">每个词条有核心义、释义、例句、搭配、句型、近反义辨析与词族，AI 生成、人可读、无需登录；助记、词源与构词、易混词、常见错误登录后可看。从词库进入，或直接打开 <code>/dict/单词</code>。</p></div></header>
-      {groups.map(([title, names]) => {
-        const list = names.map((n) => byName.get(n)).filter((b): b is NonNullable<typeof b> => !!b);
-        if (!list.length) return null;
-        return (
-          <section className="book-group" key={title}>
-            <h2>{title}</h2>
-            <div className="book-grid">
+      <header className="page-head">
+        <h1 className="page-title">词典与词汇表</h1>
+        <p className="page-sub">选一本词库浏览，或用顶部搜索查单词。释义、例句和搭配无需登录即可阅读。</p>
+      </header>
+      <div className="catalog">
+        <nav aria-label="词库分类">
+          {shelves.map(({ title, list }) => (
+            <a href={`#${list[0].slug}`} key={title}>{title}<span>{list.length}</span></a>
+          ))}
+        </nav>
+        <div>
+          {shelves.map(({ title, list }) => (
+            <section className="book-group" key={title} id={list[0].slug}>
+              <h2>{title}</h2>
               {list.map((b) => (
-                <Link className="card clickable book-card" href={`/dict/book/${b.slug}`} key={b.slug}>
-                  <h3>{b.name}<span className="cnt">{fmt(b.wordCount)} 词</span></h3>
-                  <p>{b.blurb}</p>
+                <Link className="book-card" href={`/dict/book/${b.slug}`} key={b.slug} prefetch={false}>
+                  <BookCover name={b.name} />
+                  <div>
+                    <h3>{b.name}<span>{fmt(b.wordCount)} 词</span></h3>
+                    <p>{b.blurb}</p>
+                  </div>
+                  <IconChevron />
                 </Link>
               ))}
-            </div>
-          </section>
-        );
-      })}
+            </section>
+          ))}
+        </div>
+      </div>
+      <p className="small muted mt-24">AI 补充的词条资料会标明来源。登录后可查看助记、词源与构词、易混词和常见错误。</p>
     </div>
   );
 }

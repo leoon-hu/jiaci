@@ -229,7 +229,7 @@ function FrontCard({ item, accent, voice, onReveal, history, examples }: { item:
         <div className="spelling-lg">{item.display ?? item.spelling}</div>
         <div className="phonetic-row"><span>{item.phonetic ? (accent === "uk" ? item.phonetic.uk : item.phonetic.us) : "—"}</span><button className="btn btn-icon sm btn-soft" type="button" aria-label="发音" onClick={(e) => { e.stopPropagation(); speakWord(item.spelling, vk); }}><IconSpeaker /></button></div>
       </div>
-      <div className="front-hint"><div className="pulse"><IconTap /></div>请回忆单词发音和释义<br />点击屏幕显示答案</div>
+      <div className="front-hint"><div className="tap"><IconTap /></div>回想一下发音和释义<strong>点击屏幕显示答案</strong></div>
       <div className="front-record"><h4>学习记录</h4>{history.length ? <div className="hist-compact"><div className="hist-scroll">{history.map((h, i) => <span key={i} className={`tag ${RESULT_TAG[h.r]?.[0] ?? ""}`}>{RESULT_TAG[h.r]?.[1] ?? h.r}</span>)}</div></div> : <div className="hist-empty">还没有学习记录</div>}</div>
       {examples.length > 0 && <div className="front-examples"><h4>例句</h4>
         {examples.slice(0, 3).map((en, i) => (

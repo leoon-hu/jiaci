@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { IconEdit } from "@/components/Icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -74,7 +75,7 @@ export default function NewWordbookPage() {
             <div className="list edge added">{rows.length ? rows.map((r) => (
               <div className="row" key={r.id}><div className="main"><div className="title">{r.spelling}</div><div className="sub">{r.def}</div></div>
               </div>
-            )) : <div className="empty"><div className="icon">✍️</div>还没有单词，先添加一个吧</div>}</div>
+            )) : <div className="empty"><div className="icon"><IconEdit /></div>还没有单词，先添加一个吧</div>}</div>
             <div className="btn-row mt-24"><Link className="btn btn-secondary" href="/wordbooks">完成</Link><button className="btn btn-primary" onClick={async () => { await api("/api/wordbooks/current", { method: "PUT", json: { wordbookId: book.id } }); toast("已设为当前学习词库"); router.push("/home"); }}>设为当前学习</button></div>
           </>
         )}

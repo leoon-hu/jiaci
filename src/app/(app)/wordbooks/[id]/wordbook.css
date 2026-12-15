@@ -1,15 +1,25 @@
 .head-card{display:flex;gap:14px;align-items:flex-start}
-.head-card .cover{width:56px;height:56px;border-radius:14px;background:linear-gradient(135deg,#4f6df5,#7c5cff);color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none;text-align:center;line-height:1.1;padding:2px}
-.head-card h2{margin:0;font-size:20px}
+.head-card .book-cover{font-size:14px}
+.head-card .grow{min-width:0;overflow-wrap:anywhere}
+@media(max-width:374px){.section .btn-row .btn{padding-inline:10px;font-size:14px}}
+
+.head-card h2{margin:0;font:800 23px/1.25 var(--serif)}
 .section.mt-8{padding-top:8px}
 /* 工具栏：第一行五个状态筛选等宽铺满（文字在上、数量在下）；第二行搜索 / 排序 / 方向同高；显示模式手机上单独一行、桌面跟在后面 */
 .toolbar{display:flex;flex-direction:column;gap:8px;margin:12px 0 8px}
 .toolbar .chips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.toolbar .chip.btn-chip{flex-direction:column;justify-content:center;gap:1px;min-height:46px;padding:4px 2px;border-radius:12px;line-height:1.2;font-size:13px}
-.toolbar .btn-chip .lbl{display:inline-flex;align-items:center;gap:3px}
+.toolbar .chip.btn-chip{flex-direction:column;justify-content:center;gap:1px;min-height:46px;padding:4px 2px;border-radius:var(--radius-sm);line-height:1.2;font-size:13px}
+.toolbar .btn-chip .lbl{display:inline-flex;white-space:nowrap;align-items:center;gap:3px}
 .toolbar .btn-chip .pie{width:11px;height:11px;border-width:1.5px}
 .toolbar .btn-chip .cnt{margin:0;font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
-.toolbar .btn-chip.active .cnt{color:rgba(255,255,255,.8)}
+.toolbar .btn-chip.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.toolbar .btn-chip.active .cnt{color:inherit;opacity:.85}
+@media(max-width:359px){
+  .toolbar .chips{gap:3px}
+  .toolbar .chip.btn-chip{font-size:12px;padding-inline:0}
+  .toolbar .btn-chip .lbl{gap:2px}
+  .toolbar .btn-chip .pie{width:10px;height:10px}
+}
 .toolbar .tools{--tool-h:40px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
 .toolbar .tools .search{flex:1 1 120px;min-width:0}
 .toolbar .tools .search .input{height:var(--tool-h);min-height:0;padding:0 10px 0 34px;border-radius:10px;font-size:14px}
@@ -81,7 +91,7 @@
 /* 七种操作的颜色：拖拽按钮条、跟手卡片、多选操作栏三处同一套，与对应的状态色一致。
    「删除」（只有自建词库）比「移出」重，用暗红与「重新记」的红区分开 */
 .s-opt.cancel,.s-chip.cancel,.sel-bar .act-cancel{--c:#94a3b8}
-.s-opt.bookmark,.s-chip.bookmark{--c:var(--primary)}
+.s-opt.bookmark,.s-chip.bookmark{--c:#446391}
 .s-opt.reset,.s-chip.reset,.sel-bar .act-reset{--c:var(--st-red)}
 .s-opt.know,.s-chip.know,.sel-bar .act-know{--c:var(--st-yellow)}
 .s-opt.master,.s-chip.master,.sel-bar .act-master{--c:var(--st-green)}

@@ -6,8 +6,9 @@
 .run-notice{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:13px}
 .run-hero{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:300px;padding:24px 0 16px}
 .run-hero p{margin:0;line-height:1.6}
-.run-emoji{font-size:44px;line-height:1}
-.run-summary{font-size:16px;font-weight:600}
+.run-icon{color:var(--primary)}
+.run-icon svg{width:54px;height:54px;stroke-width:1.5}
+.run-summary{font-weight:700;font-size:22px}
 .run-progress{width:100%;max-width:360px}
 .run-start,.run-prepare{max-width:360px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .run-start svg{width:20px;height:20px}
@@ -24,7 +25,7 @@
 /* 安排了重放：单词右边一个小标记「↻ ×2」，读完自动消失 */
 .run-echo{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-variant-numeric:tabular-nums}
 .run-echo svg{width:14px;height:14px}
-.run-word{min-width:0;font-size:64px;font-weight:800;letter-spacing:.3px;line-height:1.1;word-break:break-word;overflow-wrap:anywhere}
+.run-word{min-width:0;font:700 64px var(--serif);letter-spacing:-.015em;line-height:1.1;word-break:break-word;overflow-wrap:anywhere}
 .run-word.long{font-size:52px}
 .run-word.longer{font-size:42px}
 .run-def{font-size:26px;font-weight:600;line-height:1.4;max-width:640px}
@@ -46,7 +47,7 @@
  * 全局的层比：toast 80、弹窗 70（停止确认要盖住它们）、本页顶栏 10。暂停时按钮换成白底描边，一眼看出没在播。
  * 菜单用 left/right + margin auto 居中、不用 transform：popup 动画的结束帧是 transform:none，会把 translateX(-50%) 顶掉（先偏右再跳回正中）
  */
-.run-fab{position:fixed;left:50%;transform:translateX(-50%);z-index:45;width:64px;height:64px;border-radius:50%;border:2px solid var(--primary);background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 24px rgba(79,109,245,.35);transition:background .15s,color .15s,transform .05s;-webkit-tap-highlight-color:transparent}
+.run-fab{position:fixed;left:50%;transform:translateX(-50%);z-index:45;width:64px;height:64px;border-radius:50%;border:2px solid var(--primary);background:var(--primary);color:var(--on-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:var(--shadow-lg);transition:background .15s,color .15s,transform .05s;-webkit-tap-highlight-color:transparent}
 .run-fab svg{width:30px;height:30px}
 .run-fab:hover{background:var(--primary-strong);border-color:var(--primary-strong)}
 .run-fab:active{transform:translateX(-50%) scale(.94)}

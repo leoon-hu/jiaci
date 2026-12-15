@@ -1,5 +1,6 @@
 "use client";
 import Logo from "@/components/Logo";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -87,11 +88,14 @@ export default function EmailLogin({ destination }: { destination: string }) {
   }
 
   return (
-    <div className="login-wrap">
+    <main className="login-wrap email-login">
+      <div className="login-art">
+        <Image className="reading-art" src="/shots/reading.webp" width={1536} height={1024} alt="" unoptimized />
+      </div>
       <div className="login-card">
-        <div className="login-logo"><Logo size={56} /></div>
-        <h1 className="login-title">AI加词</h1>
-        <p className="login-sub">用邮箱验证码登录，首次登录自动注册</p>
+        <Link className="brand" href="/"><Logo size={34} />AI加词</Link>
+        <h1 className="login-title">{step === 1 ? "邮箱登录" : "输入验证码"}</h1>
+        {step === 1 && <p className="login-sub">用邮箱验证码登录，首次登录自动注册</p>}
         {step === 1 ? (
           <div>
             <div className="field">
@@ -125,6 +129,6 @@ export default function EmailLogin({ destination }: { destination: string }) {
         )}
         <p className="legal">点击「同意并登录」即表示你已阅读并同意 <Link href="/legal/terms">服务条款</Link> 与 <Link href="/legal/privacy">隐私政策</Link></p>
       </div>
-    </div>
+    </main>
   );
 }

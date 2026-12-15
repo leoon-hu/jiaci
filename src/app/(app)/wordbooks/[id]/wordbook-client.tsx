@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { coverText } from "@/lib/client/format";
+import BookCover from "@/components/BookCover";
 import Pie from "@/components/Pie";
 import { IconArrowUp, IconBookmark, IconBookmarkSolid, IconChevron, IconSearch, IconSpeaker } from "@/components/Icons";
 import { useToast } from "@/components/Toast";
@@ -532,7 +532,7 @@ export default function WordbookClient({ initialBook, initialBookmark, initialEr
         {book && (
           <div className="section mt-8">
             <div className="head-card">
-              <div className="cover">{coverText(book.name)}</div>
+              <BookCover name={book.name} />
               <div className="grow">
                 <div className="flex wrap"><h2>{book.name}</h2><span className={`tag ${TYPE_TAG[book.type][0]}`}>{TYPE_TAG[book.type][1]}</span>{book.isCurrent && <span className="tag tag-current">学习中</span>}{book.ownProgress && <span className="tag tag-own" title="这本词库用自己的一套进度，与其它词库不共享">独立进度</span>}
                   {bm && <button type="button" className="bm-go" onClick={jumpToBookmark}
@@ -565,7 +565,7 @@ export default function WordbookClient({ initialBook, initialBookmark, initialEr
           <span>横向拖动一行：书签 / 重新记 / 加进度 / 已掌握 / 移出{custom && " / 删除"}；长按多选{mode !== "both" && "；点击单词或释义揭开遮罩并朗读，释义右边的空白到行尾都进详情"}</span>
         </div>
         <div className={`list edge dense mode-${mode}`}>
-          {loadErr && !data ? <div className="empty">{loadErr}</div> : !data ? <div className="empty">加载中…</div> : rows.length === 0 ? <div className="empty"><div className="icon">🔍</div>没有匹配的单词</div> : rows.map((r) => (
+          {loadErr && !data ? <div className="empty">{loadErr}</div> : !data ? <div className="empty">加载中…</div> : rows.length === 0 ? <div className="empty"><div className="icon"><IconSearch /></div>没有匹配的单词</div> : rows.map((r) => (
             <DragRow key={r.id} row={r} opts={custom ? CUSTOM_OPTS : OPTS} mode={mode} vk={vk} selectMode={selectMode} checked={selected.has(r.id)}
               bookmarked={bm?.wordId === r.id} flash={flash === r.id}
               onOpen={() => router.push(`/word/${encodeURIComponent(r.spelling)}?book=${id}`, { scroll: false })} onAct={(a) => doAct([r.id], a)} onProgress={() => addProgress(r)}

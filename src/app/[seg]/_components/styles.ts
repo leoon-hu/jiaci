@@ -1,7 +1,7 @@
 /** 仅在后台入口与会话校验通过后内联，避免普通 404 携带后台样式。 */
 export const ADMIN_CSS = `
 .adm {
-  --line:var(--border);--panel:var(--card);--ink:#172239;
+  --line:var(--border);--panel:var(--card);--ink:#282622;
   --wash:color-mix(in srgb,var(--primary-soft) 24%,var(--bg));
   display:grid;grid-template-columns:208px minmax(0,1fr);min-height:100vh;background:var(--wash);
 }
@@ -10,17 +10,17 @@ export const ADMIN_CSS = `
 }
 .adm-sidebar {
   position:sticky;top:0;align-self:start;height:100vh;height:100dvh;overflow-y:auto;
-  display:flex;flex-direction:column;padding:24px 14px 16px;color:#f5f7ff;background:var(--ink);scrollbar-width:thin;
+  display:flex;flex-direction:column;padding:24px 14px 16px;color:#fffaf4;background:var(--ink);scrollbar-width:thin;
 }
-.adm-brand {display:flex;align-items:center;gap:10px;color:inherit;font-size:16px;font-weight:700;padding:0 10px 22px;border-bottom:1px solid #364058}
+.adm-brand {display:flex;align-items:center;gap:10px;color:inherit;font-size:16px;font-weight:700;padding:0 10px 22px;border-bottom:1px solid #48443f}
 .adm-brand svg {flex:none}
 .adm-nav {display:grid;gap:4px;padding:19px 0}
-.adm-nav a,.adm-logout button {display:flex;align-items:center;gap:13px;border-radius:9px;padding:10px 14px;color:#c6cfe2;font-size:14px;font-weight:550}
+.adm-nav a,.adm-logout button {display:flex;align-items:center;gap:13px;border-radius:9px;padding:10px 14px;color:#ded9cf;font-size:14px;font-weight:550}
 .adm-nav-icon {display:grid;place-items:center}
 .adm-nav-icon svg {width:18px;height:18px;stroke-width:1.8}
-.adm-nav a:hover,.adm-logout button:hover {background:#26334d;color:white}
-.adm-nav a.on {background:#374974;color:#fff;box-shadow:inset 3px 0 0 #9dafef}
-.adm-logout {margin-top:auto;border-top:1px solid #364058;padding-top:10px}
+.adm-nav a:hover,.adm-logout button:hover {background:#393631;color:white}
+.adm-nav a.on {background:#51473e;color:#fff;box-shadow:inset 3px 0 0 #ff9476}
+.adm-logout {margin-top:auto;border-top:1px solid #48443f;padding-top:10px}
 .adm-logout button {border:0;background:transparent;cursor:pointer;width:100%;text-align:left}
 .adm-logout button:disabled {opacity:.6}
 .adm-main {width:100%;max-width:1480px;margin:0 auto;padding:clamp(22px,3vw,44px) clamp(18px,3vw,48px) 72px;min-width:0}
@@ -135,7 +135,7 @@ a.adm-stat:hover {border-color:var(--primary);background:color-mix(in srgb,var(-
   .adm-inbox {padding:12px}
   .adm-inbox > div {grid-template-columns:minmax(0,1fr);gap:4px}
   .adm-nav-label,.adm-identity {display:none}
-  .adm-nav-group + .adm-nav-group {padding-top:4px;border-top:1px solid #364058}
+  .adm-nav-group + .adm-nav-group {padding-top:4px;border-top:1px solid #48443f}
 }
 .adm-box audio {display:block;width:100%;max-width:520px}
 .adm-record-fields {margin:0}
@@ -169,7 +169,7 @@ a.adm-stat:hover {border-color:var(--primary);background:color-mix(in srgb,var(-
   .adm-nav {padding:10px 0;gap:2px}
   .adm-nav a {flex-direction:column;gap:2px;padding:6px 1px;font-size:11px}
   .adm-nav-icon svg {width:17px;height:17px}
-  .adm-nav a.on {box-shadow:inset 2px 0 #9dafef}
+  .adm-nav a.on {box-shadow:inset 2px 0 #ff9476}
   .adm-logout {margin-top:6px}
   .adm-logout button {justify-content:center;padding:9px 0;font-size:12px}
   .adm-main {padding:20px 12px 50px}

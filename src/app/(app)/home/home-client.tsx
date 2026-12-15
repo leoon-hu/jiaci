@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { IconArrowRight, IconHeadphones, IconCheckCircle } from "@/components/Icons";
 import AppShell from "@/components/AppShell";
 import InstallTip from "@/components/InstallTip";
-import { coverText } from "@/lib/client/format";
+import BookCover from "@/components/BookCover";
 import { api, localToday } from "@/lib/client/api";
 import "./home.css";
 
@@ -43,31 +45,35 @@ export default function HomeClient({ initial, initialBook }: { initial: Today; i
 
   return (
     <AppShell nav="study">
-      <main className="page narrow">
-        <div className="page-head" style={{ marginBottom: 8 }}><div><h1 className="page-title">今日学习</h1><p className="page-sub">{dateLine || "\u00a0"}</p></div></div>
+      <main className="page medium home">
+        <header className="page-head">
+          <h1 className="page-title">今日学习</h1>
+          <p className="page-sub">{dateLine || "\u00a0"}</p>
+        </header>
         {/* 安装引导（需求 4.1）：没装成应用时第一次打开就在最上面，不等选词库 */}
         <InstallTip />
         {err && <div className="err-msg">{err}</div>}
         {!data.hasBook || !book ? (
           <div className="empty-book">
-            <div className="icon">📚</div>
-            <h3 style={{ margin: "8px 0 4px" }}>还没有选择词库</h3>
-            <p className="muted">从内置词库中选一本，或导入你自己的单词本，就可以开始学习了。</p>
-            <Link className="btn btn-primary btn-lg mt-12" href="/wordbooks">去选择词库</Link>
+            <Image className="reading-art" src="/shots/reading.webp" width={1536} height={1024} unoptimized alt="" />
+            <h2>还没有选择词库</h2>
+            <p className="muted">从内置词库中选一本，或导入自己的单词本。</p>
+            <Link className="btn btn-primary btn-lg mt-12" href="/wordbooks">去选择词库 <IconArrowRight /></Link>
           </div>
         ) : (
-          <>
-            <div className="section">
+          <div className="daily-plan">
+            <section className="current-book">
               <div className="book-pick">
-                <div className="cover">{coverText(book.name)}</div>
-                <div className="grow"><div className="small muted">当前词库{book.ownProgress && <span className="tag tag-own" style={{ marginLeft: 8 }} title="这本词库用自己的一套进度">独立进度</span>}</div><div style={{ fontWeight: 700, fontSize: 17 }}>{book.name}</div></div>
+                <BookCover name={book.name} />
+                <div className="grow"><div className="small muted">当前词库{book.ownProgress && <span className="tag tag-own" style={{ marginLeft: 8 }} title="这本词库用自己的一套进度">独立进度</span>}</div><h2><Link href={`/wordbooks/${book.id}`} prefetch={false}>{book.name}</Link></h2></div>
                 <Link className="btn btn-secondary btn-sm" href="/wordbooks">切换</Link>
               </div>
               <div className="progress thin mt-12"><i style={{ width: `${book.wordCount ? (book.learned / book.wordCount) * 100 : 0}%` }} /></div>
               <div className="small muted mt-8">已学 {book.learned} / {book.wordCount} 词</div>
-            </div>
-            <div className="section no-line">
-              <div className="section-title" style={{ marginTop: 0 }}>今日任务</div>
+              <div className="totals"><span>累计已学 <b>{data.totals.learned}</b></span><span>已掌握 <b>{data.totals.mastered}</b></span></div>
+            </section>
+            <section className="today-task">
+              <h2>今日任务</h2>
               <div className="stats today">
                 <div className="stat hi"><b>{data.stats.newCount}</b><span>待学新词</span></div>
                 <div className="stat"><b>{data.stats.reviewCount}</b><span>待复习</span></div>
@@ -75,21 +81,20 @@ export default function HomeClient({ initial, initialBook }: { initial: Today; i
               </div>
               {!done && pending > 0 && (
                 <>
-                  <Link className="btn btn-primary btn-lg btn-block mt-12" href="/study">开始学习</Link>
+                  <Link className="btn btn-primary btn-lg btn-block mt-12" href="/study">开始学习 <IconArrowRight /></Link>
                   {data.stats.reviewDeferred > 0 && <p className="small muted center mt-12" style={{ marginBottom: 0 }}>{data.stats.reviewDeferred} 个复习词已顺延</p>}
                 </>
               )}
               {pending === 0 && (
                 <>
-                  <div className="done-banner mt-12"><span>✅</span> {data.stats.doneToday > 0 ? "今日任务已完成，做得好！" : "今天没有待学的词"}</div>
+                  <div className="done-banner mt-12"><IconCheckCircle /> {data.stats.doneToday > 0 ? "今日任务已完成，做得好！" : "今天没有待学的词"}</div>
                   {data.stats.newRemaining > 0 && <Link className="btn btn-secondary btn-lg btn-block mt-12" href="/study?extra=1">再学一组（额外新词）</Link>}
                 </>
               )}
               {/* 跑步模式（需求 3.2.6）：有词库就显示；今天没有待学也没有已完成的词时进去是空态 */}
-              <Link className="btn btn-secondary btn-lg btn-block mt-12" href="/run" prefetch={false}>🎧 跑步模式</Link>
-              <div className="totals"><span>累计已学 <b>{data.totals.learned}</b></span><span>已掌握 <b>{data.totals.mastered}</b></span></div>
-            </div>
-          </>
+              <Link className="btn btn-secondary btn-lg btn-block mt-12" href="/run" prefetch={false}><IconHeadphones /> 跑步模式</Link>
+            </section>
+          </div>
         )}
       </main>
     </AppShell>

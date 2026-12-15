@@ -19,9 +19,15 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "AI加词", statusBarStyle: "default" },
   // 图标：src/app/icon.svg 与 favicon.ico 由 Next 自动加上；这里补 iOS 主屏图标
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: { apple: "/apple-touch-icon.png?v=2" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#4f6df5" };
+export const viewport: Viewport = {
+  width: "device-width", initialScale: 1, viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf8f3" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1917" },
+  ],
+};
 
 /** 访问统计（需求 4.1）：NEXT_PUBLIC_* 要按字面量引用才会在构建时内联；两项都配了才有配置，没配就不渲染 */
 const analytics = analyticsConfig({ script: process.env.NEXT_PUBLIC_UMAMI_SCRIPT, websiteId: process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID, siteUrl: siteUrl() });

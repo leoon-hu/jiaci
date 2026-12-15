@@ -1,77 +1,126 @@
-/* 落地页（未登录的 /）：只用全局的变量与 .btn / .card，自己只管版式 */
-.land{max-width:1120px;margin:0 auto;padding:0 20px 40px}
-.land-top{height:var(--header-h);display:flex;align-items:center;justify-content:space-between}
-.land-nav{display:flex;align-items:center;gap:16px}
-.land-nav a{font-weight:500}
+/* 公开页的版心、导航与页脚 */
+.land{max-width:1200px;margin:auto;padding:0 40px 36px}
+.land-top,.land-nav,.land-nav a{display:flex;align-items:center}
+.land-top{height:84px;justify-content:space-between;border-bottom:1px solid var(--border)}
+.land-top .brand{font-size:24px}
+.land-nav{gap:32px;font-size:15px}
+.land-nav a{color:var(--text);font-weight:550;gap:4px;min-height:40px}
+.land-nav .search-btn{background:none;border:none;padding:0;color:var(--text);font-size:inherit;height:40px}
+.land-nav .search-btn svg{width:19px;height:19px}
+.land-nav .search-btn:hover,.land-nav a:hover,.land-foot :is(a,.link-btn):hover{color:var(--primary)}
+.land-nav .btn{padding:0 23px;background:var(--text);color:var(--bg);font-size:14px}
+.land-nav .btn:hover{background:var(--primary);color:var(--on-primary)}
+.land-foot{display:flex;flex-direction:column;gap:16px;color:var(--muted);font-size:13px;border-top:1px solid var(--border);padding-top:28px;margin-top:64px}
+.land-foot-row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.land-foot-open{margin:0;line-height:1.8}
+.land-foot a,.land-foot .link-btn{color:var(--text)}
+.land-foot .link-btn{border:0;background:none;padding:0;cursor:pointer}
+.land-sites a small{font-size:12px;color:var(--faint);margin-left:5px}
 
-.land-hero{text-align:center;padding:40px 0 28px}
-.land-hero h1{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:0 0 12px}
-.land-lead{font-size:16px;color:var(--muted);max-width:640px;margin:0 auto 22px}
-.land-cta{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-/* 开源声明：放在 CTA 下面的一条醒目小框，与「无需密码」那行提示区分开 */
-.land-open{display:inline-block;max-width:640px;margin:0 auto 14px;padding:8px 14px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--primary-soft);color:var(--text);font-size:14px;line-height:1.6;text-align:left}
-.land-open strong{color:var(--primary)}
-.land-open a{font-weight:600;text-decoration:underline}
+/* 带手写下划线的标题与右侧插画保持同一视觉重心 */
+.land-hero{display:grid;grid-template-columns:46% 54%;align-items:center;padding:clamp(50px,5.6vw,80px) 0}
+.hero-copy h1{margin:0;font:900 clamp(40px,4.95vw,68px)/1.27 var(--serif);letter-spacing:-.035em;white-space:nowrap}
+.hero-copy h1 span{position:relative}
+.hero-copy h1 svg{position:absolute;bottom:-.06em;left:-6%;width:113%;height:.22em;color:var(--accent)}
+.land-lead{margin:26px 0 30px;color:var(--muted);font-size:clamp(15px,1.35vw,18px);line-height:1.9}
+.hero-actions{display:flex;gap:16px}
+.hero-actions .btn{min-width:152px;gap:11px;font-size:17px}
+.hero-actions .btn-secondary{background:none;border-color:var(--border-strong)}
+.hero-actions .btn-secondary:hover{background:var(--card);border-color:var(--text)}
+.hero-actions svg{width:20px;height:20px}
+.hero-actions .btn-primary svg,.sample-more svg{transition:transform .18s}
+.hero-actions .btn-primary:hover svg,.sample-more:hover svg{transform:translateX(3px)}
+.land-note{font-size:14px;margin:18px 0 0;color:var(--faint)}
+.land-note span{padding:0 6px}
+.land-hero .reading-art{width:100%}
 
-/* 五点定位（功能完整 / 数据完善 / 操作易用 / 免费开源 / 干净安全）：一排五小块，标题主色，正文小字 */
-.land-pillars{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:8px 0 20px}
-.land-pillars div{padding:14px 14px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
-.land-pillars h3{font-size:16px;font-weight:700;color:var(--primary);margin:0 0 6px}
-.land-pillars p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+/* 试读词卡 */
+.word-sample{position:relative;padding:20px clamp(24px,3.2vw,46px) 34px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card);box-shadow:0 4px 0 -1px var(--bg),0 4px 0 var(--border)}
+.sample-top,.sample-top h2,.sample-top button,.sample-word,.sample-more{display:flex;align-items:center}
+.sample-top{justify-content:space-between;margin-bottom:14px}
+.sample-top h2{font-size:15px;margin:0;gap:10px}
+.sample-top h2::before{content:"";display:block;background:var(--accent);height:21px;width:15px;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%)}
+.sample-top button{font-size:14px;color:var(--muted);gap:6px;min-height:36px;cursor:pointer;border:0;background:none;padding:0 5px}
+.sample-top button:hover,.sample-word a:hover{color:var(--primary)}
+.sample-top button svg,.sample-more svg{width:16px;height:16px}
+.sample-body{display:grid;grid-template-columns:36% 1fr auto;align-items:center;gap:16px}
+.sample-word{gap:14px;flex-wrap:wrap}
+.sample-word a{color:var(--text);font:700 42px/1.1 var(--serif);letter-spacing:-.03em}
+.sample-word span{color:var(--muted);font-size:17px}
+.sample-meaning{margin-top:10px;font-size:16px}
+.sample-meaning i{font-family:var(--serif);color:var(--muted);margin-right:6px}
+.sample-use{padding:5px 0 5px clamp(22px,4vw,60px);border-left:1px solid var(--border);color:var(--muted)}
+.sample-use p{font:normal 23px/1.4 var(--serif);margin:0 0 8px;color:var(--text)}
+.sample-use strong{color:var(--primary)}
+.sample-more{font-size:14px;gap:7px;font-weight:600;justify-self:end;min-height:40px}
 
-.land-shots{display:flex;gap:16px;justify-content:center;overflow-x:auto;padding:8px 0 16px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
-.land-shots figure{flex:0 0 260px;margin:0;scroll-snap-align:center}
-.land-shots img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow-lg);background:var(--card)}
-.land-shots figcaption{text-align:center;font-size:13px;color:var(--muted);margin-top:10px}
+/* 下方用一组带说明的产品实图介绍学习过程 */
+.land-guide{margin:88px 0}
+.land-guide h2,.land-why h2{margin:0;font:800 32px/1.35 var(--serif)}
+.land-shots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin-top:32px}
+.land-shots figure{margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:22px}
+.land-shots figcaption{border-top:1px solid var(--border-strong);padding-top:20px}
+.land-shots h3{margin:0 0 10px;font-size:18px}
+.land-shots p{margin:0;font-size:14px;color:var(--muted);line-height:1.8}
+.land-shots img{width:100%;height:auto;display:block;border:1px solid var(--border);border-radius:16px}
+.land-why{display:grid;grid-template-columns:1fr 2fr;border-top:1px solid var(--border-strong);padding-top:40px}
+.land-why p{font-size:16px;line-height:1.95;margin-bottom:14px;color:var(--muted)}
+.land-why p:last-child{margin:0}
+.land-why a{white-space:nowrap}
 
-.land-features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:24px}
-.land-features .card{margin:0}
-.land-features h3{font-size:16px;margin:0 0 6px}
-.land-features p{margin:0;color:var(--muted);font-size:14px}
-
-/* 跑步模式一节：左边说明，右边一张播放页截图 */
-.land-run{margin-top:24px;display:flex;gap:28px;align-items:center}
-.land-run-text{flex:1;min-width:0}
-.land-run h2{font-size:18px;margin:0 0 8px}
-.land-run p{color:var(--muted);margin:0 0 10px}
-.land-run ul{margin:0;padding-left:1.2em;color:var(--muted);font-size:14px;line-height:1.7}
-.land-run figure{flex:0 0 220px;margin:0}
-.land-run img{display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:24px;box-shadow:var(--shadow-lg);background:var(--card)}
-
-.land-why{margin-top:24px}
-.land-why h2{font-size:18px;margin:0 0 8px}
-.land-why p{color:var(--muted)}
-.land-why p:last-child{margin-bottom:0}
-
-.land-foot{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13px;color:var(--faint);margin-top:40px}
-.land-foot-row{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
-/* 页脚上方的「开源」一句 */
-.land-foot-open{max-width:640px;margin:0;text-align:center;line-height:1.6}
-.land-foot a{color:var(--muted)}
-/* 「联系站长」是个按钮（弹二维码），长得和旁边的链接一样 */
-.land-foot .link-btn{border:0;background:none;padding:0;color:var(--muted);cursor:pointer}
-/* 另外三个站：名字后跟一句小字说明 */
-.land-sites a{font-weight:500}
-.land-sites a small{font-size:12px;font-weight:400;color:var(--faint);margin-left:4px}
-
-@media (max-width:767px){
-  .land{padding:0 16px 32px}
-  /* 窄屏多了一个搜索图标（需求 3.9），间距收一点，360px 宽也排得下 */
-  .land-nav{gap:12px}
-  .land-hero{padding:28px 0 20px}
-  .land-hero h1{font-size:28px}
-  .land-lead br{display:none}
-  .land-cta .btn{flex:1 1 100%}
-  .land-shots{justify-content:flex-start;margin:0 -16px;padding:8px 16px 16px}
-  .land-shots figure{flex-basis:220px}
-  .land-features{grid-template-columns:1fr}
-  .land-pillars{grid-template-columns:1fr;gap:8px}
-  .land-pillars div{padding:12px 14px 10px}
-  /* 手机上说明在上、截图在下，截图居中不撑满 */
-  .land-run{flex-direction:column;align-items:stretch;gap:16px}
-  .land-run figure{flex:none;width:200px;margin:0 auto}
+@media(max-width:1023px){
+  .land{padding-inline:26px}
+  .land-top{height:72px}
+  .land-nav{gap:22px}
+  .hero-actions{gap:10px}
+  .hero-actions .btn{min-width:0;min-height:48px;padding:0 18px;font-size:15px}
+  .sample-word{gap:8px}
+  .sample-word a{font-size:33px}
+  .sample-word span{font-size:15px}
+  .sample-body{grid-template-columns:40% 1fr auto}
+  .sample-use p{font-size:20px}
+  .land-shots{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .land-shots img{max-width:265px;margin:auto}
+  .land-why{grid-template-columns:1fr;gap:18px}
 }
-@media (min-width:768px) and (max-width:1023px){
-  .land-features{grid-template-columns:repeat(2,1fr)}
-  .land-pillars{grid-template-columns:repeat(3,1fr)}
+@media(max-width:767px){
+  .land{padding-inline:20px}
+  .land-top{height:64px}
+  .land-top .brand{font-size:19px;gap:6px}
+  .land-top .brand svg{width:29px;height:29px}
+  .land-nav{gap:16px;font-size:14px}
+  .land-nav .btn{padding:0 14px;min-height:35px}
+  .land-nav a svg{display:none}
+  .land-hero{grid-template-columns:1fr;gap:32px;padding:40px 0 36px;text-align:center}
+  .hero-copy h1{font-size:clamp(36px,11.2vw,56px);line-height:1.26}
+  .land-lead{margin:20px 0 22px;font-size:clamp(14px,3.85vw,17px);line-height:1.8}
+  .hero-actions{justify-content:center;gap:14px}
+  .hero-actions .btn{min-width:132px}
+  .land-note{font-size:12px;margin-top:12px}
+  .land-hero .reading-art{max-width:420px;justify-self:center}
+  .word-sample{padding:10px 20px 12px}
+  .sample-body{grid-template-columns:1fr;gap:12px}
+  .sample-top{margin-bottom:10px}
+  .sample-word{gap:14px}
+  .sample-use{padding:14px 0 0;border-left:0;border-top:1px dashed var(--border-strong);font-size:14px}
+  .sample-use p{margin-bottom:4px}
+  .sample-meaning{margin-top:6px}
+  .land-guide{margin:56px 0}
+  .land-guide h2,.land-why h2{font-size:26px}
+  .land-shots{display:flex;overflow-x:auto;margin:22px -20px 0;padding:0 20px 12px;gap:20px;scroll-snap-type:x mandatory;scroll-padding-inline:20px}
+  .land-shots figure{flex:0 0 min(75vw,265px);scroll-snap-align:start}
+  .land-why{padding-top:30px}
+  .land-why p{font-size:15px}
+  .land-foot{margin-top:40px}
+  .land-sites{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:374px){
+  .land{padding-inline:14px}
+  .land-nav{gap:10px}
+  .land-nav .btn{padding:0 10px}
+  .land-shots{margin-inline:-14px;padding-inline:14px;scroll-padding-inline:14px}
+  .hero-actions{gap:8px}
+  .hero-actions .btn{min-width:0;padding-inline:15px}
+  .sample-word{gap:9px}
+  .sample-word a{font-size:29px}
 }

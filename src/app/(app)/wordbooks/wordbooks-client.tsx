@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import SwipeTabs from "@/components/SwipeTabs";
-import { coverText } from "@/lib/client/format";
+import BookCover from "@/components/BookCover";
 import Modal from "@/components/Modal";
 import { IconChevron, IconTrash } from "@/components/Icons";
 import { useToast } from "@/components/Toast";
@@ -25,7 +25,6 @@ function statusCounts(b: Book): Record<WordStatus, number> {
   return { new: Math.max(0, b.wordCount - b.learned - b.removed), learning: b.learned - b.mastered, mastered: b.mastered, none: b.removed };
 }
 const TYPE_TAG: Record<Book["type"], [string, string]> = { builtin: ["tag-builtin", "内置"], import: ["tag-import", "导入"], custom: ["tag-custom", "自建"] };
-const COVER: Record<Book["type"], string> = { builtin: "linear-gradient(135deg,#4f6df5,#7c5cff)", import: "linear-gradient(135deg,#d97706,#f59e0b)", custom: "linear-gradient(135deg,#1f9d64,#10b981)" };
 /** 记住上次停留的 Tab（本机，按用户区分，换账号不串） */
 const tabKey = (userId: string) => `aiword.wordbooks.tab.${userId}`;
 
@@ -80,7 +79,7 @@ export default function WordbooksClient({ initial, maxOwn: initialMax }: { initi
     const counts = statusCounts(b);
     return (
       <div className={"row book-row" + (b.isCurrent ? " current" : "")} key={b.id} onClick={() => router.push(`/wordbooks/${b.id}`)}>
-        <div className="cover" style={{ background: COVER[b.type] }}>{coverText(b.name)}</div>
+        <BookCover name={b.name} />
         <div className="main">
           <div className="flex wrap" style={{ gap: 8 }}><span className="title">{b.name}</span><span className="count">{b.wordCount} 词</span>{b.isCurrent && <span className="tag tag-current">学习中</span>}{b.ownProgress && <span className="tag tag-own" title="这本词库用自己的一套进度">独立进度</span>}{showType && <span className={`tag ${TYPE_TAG[b.type][0]}`}>{TYPE_TAG[b.type][1]}</span>}</div>
           <div className="book-stats">{STATUS_ORDER.map((s) => <span key={s} className={`st st-${s}`} title={STATUS_LABEL[s]} aria-label={`${STATUS_LABEL[s]} ${counts[s]}`}><i />{counts[s]}</span>)}</div>
@@ -99,7 +98,7 @@ export default function WordbooksClient({ initial, maxOwn: initialMax }: { initi
     <AppShell nav="books">
       <main className="page medium">
         <div className="page-head">
-          <div><h1 className="page-title">词库</h1><p className="page-sub">同一时间只能学习一个词库，切换后进度仍会保留</p></div>
+          <div><h1 className="page-title">词库</h1><p className="page-sub">每次学习一本，切换词库会保留进度</p></div>
           <div className="btn-row"><Link className="btn btn-secondary" href="/import" aria-disabled={full} onClick={guard}>导入单词本</Link><Link className="btn btn-primary" href="/wordbooks/new" aria-disabled={full} onClick={guard}>+ 新建词库</Link></div>
         </div>
         {!books ? <p className="muted">加载中…</p> : (

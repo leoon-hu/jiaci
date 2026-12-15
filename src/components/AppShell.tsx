@@ -24,18 +24,18 @@ export default function AppShell({ nav, tabbar = true, children }: { nav: NavKey
   // （线上日志里占了 10% 的请求）。而这些页面的数据都在客户端取，预取回来的 RSC 里没有业务数据，
   // 白白让服务端多跑三次 middleware + 会话查询。等首屏数据改成服务端直出后再打开才有意义
   const links = NAV.map(({ key, label, href, Icon }) => (
-    <Link key={key} href={href} prefetch={false} className={key === nav ? "active" : undefined}><Icon /><span>{label}</span></Link>
+    <Link key={key} href={href} prefetch={false} aria-current={key === nav ? "page" : undefined} className={key === nav ? "active" : undefined}><Icon /><span>{label}</span></Link>
   ));
   return (
     <>
       <header className="app-header">
         <div className="inner">
-          <Link className="brand" href="/home"><Logo size={28} />AI加词</Link>
-          <nav className="app-nav">{links}</nav>
+          <Link className="brand" href="/home"><Logo size={32} />AI加词</Link>
+          <nav className="app-nav" aria-label="主导航">{links}</nav>
           <div className="header-right">
             <WordSearch mode="app" ai={user?.settings.aiProvider} />
             <PomodoroButton />
-            {email && <span className="email">{email}</span>}
+            {email && <span className="email" title={email}>{email}</span>}
             <span className="avatar">{(email?.[0] ?? "U").toUpperCase()}</span>
           </div>
         </div>
@@ -43,7 +43,7 @@ export default function AppShell({ nav, tabbar = true, children }: { nav: NavKey
       <TermsNotice />
       <div className={tabbar ? "has-tabbar" : undefined}>{children}</div>
       <RunPill />
-      {tabbar && <nav className="tabbar">{links}</nav>}
+      {tabbar && <nav className="tabbar" aria-label="主导航">{links}</nav>}
     </>
   );
 }

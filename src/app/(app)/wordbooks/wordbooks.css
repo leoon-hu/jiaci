@@ -5,9 +5,9 @@
 .books-empty{padding:28px 12px;text-align:center;color:var(--muted)}
 .books-empty p{margin:0 0 12px}
 .books-empty .btn-row{justify-content:center}
-.book-row{cursor:pointer;align-items:center}
-.book-row .cover{width:46px;height:46px;border-radius:12px;color:#fff;display:grid;place-items:center;font-weight:800;font-size:11px;flex:none;letter-spacing:-.3px;text-align:center;line-height:1.1;padding:2px}
-.book-row .title{font-size:16px}
+.book-row{cursor:pointer;align-items:center;gap:16px;padding-block:19px}
+.book-row:hover{background:var(--bg)}
+.book-row .title{font-size:16px;overflow-wrap:anywhere}
 .book-row .count{font-size:13px;color:var(--muted);white-space:nowrap}
 /* 四色状态的数量：只有色点 + 数字（含义靠颜色与 title 提示），与单词列表的筛选 chips 同一口径 */
 .book-row .book-stats{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
@@ -17,18 +17,32 @@
 .book-row .book-stats .st-learning{--c:var(--st-yellow)}
 .book-row .book-stats .st-mastered{--c:var(--st-green)}
 .book-row .book-stats .st-none{--c:var(--st-grey)}
-.book-row .progress{max-width:420px}
+.book-row .progress{max-width:420px;height:4px}
 .book-row .ops{display:flex;align-items:center;gap:6px;flex:none}
+.book-row .ops .btn-primary{color:var(--primary);background:transparent;border:1px solid var(--border-strong)}
+.book-row .ops .btn-primary:hover{border-color:currentColor;background:var(--primary-soft)}
+.book-row .ops .btn-soft{color:var(--ok);background:var(--ok-soft);opacity:1}
 .book-row .del{color:var(--faint)}
+@media(min-width:768px){.book-row .ops{gap:14px}.books-panel .list{padding-inline:10px}}
 .book-row .del:hover{color:var(--danger)}
-.book-row.current{background:color-mix(in srgb,var(--ok) 6%,transparent)}
+.book-row.current{background:color-mix(in srgb,var(--ok) 5%,transparent)}
 @media (max-width:767px){
   .books-tabs .tabs{margin:0 -12px;padding:0 6px}
   .books-tabs .tabs-view{margin:0 -12px}
   .books-tabs .tabs-panel{box-sizing:border-box;padding-left:12px;padding-right:12px}
-  .book-row{flex-wrap:wrap}
-  .book-row .ops{width:100%;padding-left:58px;margin-top:-2px}
-  .book-row .ops .btn:first-child{flex:1}
+  .book-row{gap:12px;padding:16px 12px}
+  .book-row .ops{gap:3px}
+  .book-row .ops .btn-sm{padding-inline:8px;min-height:36px}
+  .book-row .ops .chev{display:none}
+  .book-row .book-stats{gap:2px 9px;font-size:12px}
+  .book-row .book-stats .st{gap:3px}
+  .book-row .book-stats .st i{height:7px;width:7px}
+  .books-tabs .tab{flex:1;padding-inline:4px}
+}
+@media(max-width:374px){
+  .book-row{gap:9px}
+  .book-row .book-cover{font-size:10px}
+  .book-row .ops .btn-sm{font-size:12px;padding-inline:6px}
 }
 /* 「我的词库」满了（3.3.1）：入口按钮看着是灰的，点了提示原因、不跳转 */
 .page-head .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}

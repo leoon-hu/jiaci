@@ -36,3 +36,6 @@ export const IconShare = () => (<svg {...base}><path d="M4 12v8a2 2 0 0 0 2 2h12
 export const IconPlusSquare = () => (<svg {...base}><rect x="3" y="3" width="18" height="18" rx="3" /><line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" /></svg>);
 /** 番茄钟（需求 3.8）：顶栏按钮用的计时器图标 */
 export const IconTimer = () => (<svg {...base}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 1.5" /><path d="M9 2h6" /><path d="M12 2v3" /></svg>);
+export const IconArrowRight = () => (<svg {...base} aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" /></svg>);
+export const IconHeadphones = () => (<svg {...base} aria-hidden="true"><path d="M3 16v-4a9 9 0 0 1 18 0v4" /><rect x="3" y="12" width="5" height="9" rx="2" /><rect x="16" y="12" width="5" height="9" rx="2" /></svg>);
+export const IconFile = () => (<svg {...base} aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 12h8m-8 4h6" /></svg>);

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import CollectModal, { type CollectTarget } from "@/components/CollectModal";
-import { IconPlay, IconRepeat, IconX } from "@/components/Icons";
+import { IconHeadphones, IconPlay, IconRepeat, IconX } from "@/components/Icons";
 import RunControls, { type RunAct } from "@/components/RunControls";
 import RunStopConfirm from "@/components/RunStopConfirm";
 import { useToast } from "@/components/Toast";
@@ -143,7 +143,7 @@ export default function RunPage() {
   else if (data && !data.words.length && !st.words.length) hero = <div className="run-hero"><p>今天没有可播放的内容</p><p className="small muted">学习首页有待学或已完成的词时，这里就能听</p><Link className="btn btn-primary" href="/home">返回首页</Link></div>;
   else if (st.status === "preparing") hero = (
     <div className="run-hero">
-      <div className="run-emoji">🎧</div>
+      <div className="run-icon"><IconHeadphones /></div>
       <p>正在准备音频 {st.progress.done} / {st.progress.total || "…"}</p>
       <div className="progress run-progress"><i style={{ width: `${st.progress.total ? (st.progress.done / st.progress.total) * 100 : 0}%` }} /></div>
       <p className="small muted">第一次准备会把今天要用的音频全部下载好，跑步中不再需要网络；没有现成音频的例句要现合成，可能要等一两分钟</p>
@@ -151,7 +151,7 @@ export default function RunPage() {
   );
   else if (st.status === "ready" && (sameWords || !data)) hero = (
     <div className="run-hero">
-      <div className="run-emoji">🎧</div>
+      <div className="run-icon"><IconHeadphones /></div>
       <p className="run-summary">今天 {words.length - st.skipped} 个词 · 一轮约 {minutes(st.duration / settings.runSpeed)} 分钟，循环播放</p>
       {st.skipped > 0 && <p className="small muted">{st.skipped} 个词还没有音频，这轮先跳过</p>}
       {data && data.total > data.words.length && <p className="small muted">今天共 {data.total} 个词，取前 {data.words.length} 个</p>}
@@ -163,7 +163,7 @@ export default function RunPage() {
   else if (st.status === "idle" || st.status === "ready") hero = (
     // 还没准备（刚进来、停止之后），或准备好的是旧的一批词：说明要做什么，点了才下载
     <div className="run-hero">
-      <div className="run-emoji">🎧</div>
+      <div className="run-icon"><IconHeadphones /></div>
       <p className="run-summary">今天 {data?.words.length ?? 0} 个词</p>
       {st.status === "ready" && <p className="small muted">今天的内容有更新，重新准备后才是最新的</p>}
       {data && data.total > data.words.length && <p className="small muted">今天共 {data.total} 个词，取前 {data.words.length} 个</p>}

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { IconBooks } from "./Icons";
 import Link from "next/link";
 import { api } from "@/lib/client/api";
 import { quotaFullMessage, type BookQuota } from "@/lib/wordbook-quota";
@@ -22,7 +23,7 @@ export function useBookQuota(): BookQuota | null {
 export default function QuotaFull({ max }: { max: number }) {
   return (
     <div className="empty quota-full">
-      <div className="icon">📚</div>
+      <div className="icon"><IconBooks /></div>
       <p>{quotaFullMessage(max)}。</p>
       <Link className="btn btn-primary mt-12" href="/wordbooks">去词库</Link>
     </div>

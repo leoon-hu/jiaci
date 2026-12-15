@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { IconCheckCircle, IconFile } from "@/components/Icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -58,7 +59,7 @@ export default function ImportPage() {
         {step === 1 && (
           <>
             <div className="drop" onClick={() => fileRef.current?.click()} onDragOver={(e) => { e.preventDefault(); e.currentTarget.classList.add("over"); }} onDragLeave={(e) => e.currentTarget.classList.remove("over")} onDrop={(e) => { e.preventDefault(); e.currentTarget.classList.remove("over"); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}>
-              <div className="icon">📄</div><b>点击选择 .txt 文件，或拖拽到此处</b><p>每行一个单词或短语 · 文件 ≤ 2 MB · 最多 {max} 词</p>
+              <div className="icon"><IconFile /></div><b>点击选择 .txt 文件，或拖拽到此处</b><p>每行一个单词或短语 · 文件 ≤ 2 MB · 最多 {max} 词</p>
               <input ref={fileRef} type="file" accept=".txt,text/plain" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }} />
             </div>
             <ul className="rules"><li>仅支持 <b>.txt</b>（UTF-8），每行一个英文单词或短语（短语用空格连接），行尾的中文释义会被忽略。</li><li>自动去除重复、空行及含非英文字符的行，导入后反馈「成功 N 条 / 跳过 M 条」。</li><li>导入的单词自动带上词典的音标与释义；更完整的 AI 资料由运营方统一填充。</li></ul>
@@ -67,8 +68,8 @@ export default function ImportPage() {
         )}
         {step === 2 && parsed && (
           <>
-            <div className="flex between wrap"><span className="file-chip">📄 {fileName}</span><a href="#" className="small" onClick={(e) => { e.preventDefault(); setStep(1); }}>重新选择</a></div>
-            <div className="stats mt-16" style={{ borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "4px 0" }}>
+            <div className="flex between wrap"><span className="file-chip"><IconFile /> {fileName}</span><a href="#" className="small" onClick={(e) => { e.preventDefault(); setStep(1); }}>重新选择</a></div>
+            <div className="stats import-stats mt-16" style={{ borderTop: "1px solid var(--border)", borderBottom: "1px solid var(--border)", padding: "4px 0" }}>
               <div className="stat ok"><b>{parsed.ok}</b><span>可导入</span></div><div className="stat"><b>{parsed.skipped}</b><span>跳过（重复 / 空行 / 非英文）</span></div>
             </div>
             {over && <div className="err-msg mt-12">超过单次 {max} 词上限，请拆分文件后再导入。</div>}
@@ -81,7 +82,7 @@ export default function ImportPage() {
         )}
         {step === 3 && book && (
             <div className="center" style={{ padding: "24px 0" }}>
-              <div style={{ fontSize: 40 }}>🎉</div><h3 style={{ margin: "8px 0 4px" }}>导入完成</h3>
+              <div className="import-success"><IconCheckCircle /></div><h3 style={{ margin: "8px 0 4px" }}>导入完成</h3>
               <p className="muted">成功 <b style={{ color: "var(--ok)" }}>{book.total}</b> 条 / 跳过 <b>{parsed?.skipped ?? 0}</b> 条 · 词条已带上词典的音标与释义</p>
               <div className="btn-row mt-16"><Link className="btn btn-secondary" href={`/wordbooks/${book.id}`}>查看词库</Link><button className="btn btn-primary" onClick={async () => { await api("/api/wordbooks/current", { method: "PUT", json: { wordbookId: book.id } }); toast("已设为当前学习词库"); router.push("/home"); }}>设为当前学习并开始</button></div>
             </div>

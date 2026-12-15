@@ -1,6 +1,6 @@
-.row.setting{gap:14px}
+.row.setting{gap:14px;padding-block:17px}
 .row.setting .ctl{flex:none;display:flex;align-items:center;gap:8px}
-.num{width:88px;text-align:center;min-height:40px;padding:6px 8px}
+.setting .input.num{width:88px;text-align:center;min-height:40px;padding:6px 8px}
 .range{width:140px;accent-color:var(--primary)}
 @media (max-width:767px){
   .row.setting.wrapm{flex-wrap:wrap}

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { IconPause, IconPlay, IconX } from "./Icons";
+import { IconHeadphones, IconPause, IconPlay, IconX } from "./Icons";
 import RunStopConfirm from "./RunStopConfirm";
 import { pause, play, useRunPlayer } from "@/lib/client/run-player";
 
@@ -15,7 +15,7 @@ export default function RunPill() {
     <>
       <div className="run-pill" role="status">
         <Link href="/run" className="body" prefetch={false}>
-          <span className="icon">🎧</span>
+          <span className="icon"><IconHeadphones /></span>
           <span className="text"><b>{w ? w.display ?? w.spelling : "跑步模式"}</b>{w?.def && <span className="def">{w.def}</span>}</span>
         </Link>
         <button type="button" className="btn btn-icon sm btn-soft" onClick={st.status === "playing" ? pause : play} aria-label={st.status === "playing" ? "暂停" : "继续"}>{st.status === "playing" ? <IconPause /> : <IconPlay />}</button>
