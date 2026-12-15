@@ -6,6 +6,7 @@ import Link from "next/link";
 import { api, ClientApiError } from "@/lib/client/api";
 import { resetMeCache } from "@/lib/client/useMe";
 import { useToast } from "@/components/Toast";
+import { isValidEmail } from "@/lib/email";
 import "@/app/login/login.css";
 
 /** 邮箱验证码登录（需求 3.1）：邮箱 → 6 位码 → 登录；60s 重发倒计时；错误 5 次作废 */
@@ -40,13 +41,13 @@ export default function EmailLogin({ destination }: { destination: string }) {
   async function send() {
     if (busy) return;
     const v = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { setEmailErr("请输入正确的邮箱地址"); return; }
+    if (!isValidEmail(v)) { setEmailErr("请输入正确的邮箱地址"); return; }
     setEmailErr(""); setBusy(true);
     try {
       const r = await api<{ resendSeconds: number; devCode?: string }>("/api/auth/request-otp", { method: "POST", json: { email: v } });
       setStep(2); setLeft(r.resendSeconds); setDigits(Array(6).fill("")); setCodeErr(""); setDead(false);
       setDevCode(r.devCode ?? null);
-      toast(r.devCode ? "开发模式：验证码已显示在页面上" : "验证码已发送，请查收邮件");
+      toast(r.devCode ? "未配置邮件服务：验证码已显示在页面上" : "验证码已发送，请查收邮件");
       setTimeout(() => boxes.current[0]?.focus(), 50);
     } catch (e) {
       const msg = e instanceof ClientApiError ? e.message : "发送失败，请稍后重试";
@@ -108,7 +109,7 @@ export default function EmailLogin({ destination }: { destination: string }) {
               <label>验证码已发送至 <b style={{ color: "var(--text)" }}>{email.trim()}</b> <a href="#" className="small" onClick={(e) => { e.preventDefault(); setStep(1); }}>修改</a></label>
               <div className="hint">请输入邮件中的 6 位数字验证码</div>
             </div>
-            {devCode && <div className="dev-code">开发模式（未配置邮件服务）：验证码 <b>{devCode}</b></div>}
+            {devCode && <div className="dev-code">未配置邮件服务，验证码直接显示在这里：<b>{devCode}</b></div>}
             <div className={"code-boxes" + (codeErr ? " error" : "")} onPaste={onPaste}>
               {digits.map((d, i) => (
                 <input key={i} ref={(el) => { boxes.current[i] = el; }} aria-label={`验证码第 ${i + 1} 位`} aria-invalid={!!codeErr} aria-describedby={codeErr ? "code-error" : undefined} maxLength={1} inputMode="numeric" value={d} disabled={dead || busy}

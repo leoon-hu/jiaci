@@ -26,7 +26,10 @@
     "e2e:shots": "node e2e/screenshots.mjs",
     "e2e:clean": "node e2e/cleanup.mjs",
     "readme:shots": "node e2e/readme-shots.mjs",
-    "sync:content": "tsx scripts/sync-content.ts"
+    "sync:content": "tsx scripts/sync-content.ts",
+    "dataset:import": "tsx scripts/dataset.ts import",
+    "dataset:export": "tsx scripts/dataset.ts export",
+    "setup": "prisma migrate deploy && tsx prisma/seed.ts && tsx scripts/dataset.ts import"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

@@ -5,8 +5,10 @@
 import { isIP } from "node:net";
 import { createHash, timingSafeEqual } from "node:crypto";
 
-/** 入口路径：32–128 位字母、数字、- 与 _（不需要百分号编码，路由参数解码前后一样） */
-export const ADMIN_PATH_RE = /^[A-Za-z0-9_-]{32,128}$/;
+import { ADMIN_PATH_RE } from "./path";
+import { isValidEmail } from "../email";
+
+export { ADMIN_PATH_RE };
 
 /** 环境变量里的值合格就返回它，否则 null（= 后台整个关掉） */
 export function adminPathFrom(raw: string | null | undefined): string | null {
@@ -105,7 +107,7 @@ export function clip(s: string, n = 200): string {
 export function parseBanTarget(input: string): { kind: "email"; value: string } | { kind: "ip"; value: string } | null {
   const v = input.trim();
   if (!v) return null;
-  if (v.includes("@")) return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? { kind: "email", value: v.toLowerCase() } : null;
+  if (v.includes("@")) return isValidEmail(v) ? { kind: "email", value: v.toLowerCase() } : null;
   if (!v.includes("%") && isIP(v)) return { kind: "ip", value: v.toLowerCase() };
   return null;
 }

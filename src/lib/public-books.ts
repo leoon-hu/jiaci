@@ -6,6 +6,8 @@
 export type PublicBook = { slug: string; name: string; blurb: string };
 
 const life = (slug: string, title: string, blurb: string): PublicBook => ({ slug: `life-${slug}`, name: `海外生活 · ${title}`, blurb });
+/** 课本配套：词表只在运营方本机（教材的逐课生词不随仓库分发），没有的部署里这四本不存在，公开页按名字找不到就不显示 */
+const nce = (n: number, stage: string): PublicBook => ({ slug: `nce${n}`, name: `新概念英语第 ${n} 册配套词汇`, blurb: `《新概念英语》（新版）第 ${n} 册「${stage}」的逐课生词，按课本顺序排列，可以跟着课文一课一课学。去掉了冠词、代词这类功能词与人名、地名（常用国名城市保留），英式拼写换成美式。` });
 
 export const PUBLIC_BOOKS: PublicBook[] = [
   { slug: "core", name: "高频核心", blurb: "按当代语料词频排出的最常用 1000 词，去掉了功能词、缩写、专名与规则变形，英美拼写只留美式。任何阶段都该先过一遍。" },
@@ -20,6 +22,10 @@ export const PUBLIC_BOOKS: PublicBook[] = [
   { slug: "ielts-core", name: "雅思核心", blurb: "雅思词汇里最常用的部分：词频排名 8500 以内，或带牛津 3000 / 柯林斯 3 星以上标记，约 6000 词。先学这本，再学完整的雅思词汇。" },
   { slug: "ielts", name: "雅思词汇", blurb: "雅思：ECDICT 标签与公开雅思词表，并入 AWL、NAWL、NGSL 与雅思话题词，按词频排序，末尾附雅思常见短语。" },
   { slug: "gre", name: "GRE 词汇", blurb: "GRE：ECDICT 标签与公开 GRE 词表的并集，按词频排序。" },
+  nce(1, "英语初阶"),
+  nce(2, "实践与进步"),
+  nce(3, "培养技能"),
+  nce(4, "流利英语"),
   { slug: "academic", name: "学术词汇", blurb: "学术词表 AWL（570 词族按 sublist 顺序及其派生词）加 NAWL，留学与学术写作的基础词汇。" },
   { slug: "phrases", name: "常用短语", blurb: "常用动词短语与固定搭配，再加牛津标记或柯林斯 2 星以上的短语。" },
   { slug: "compounds", name: "常用词组", blurb: "带词典信号（考试标签、牛津、柯林斯）或出现在场景词表里的复合名词与词组。" },

@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "migration": "20261212090000_admin_account",
+  "counts": {
+    "word": 28851,
+    "word_ai_deepseek": 28847,
+    "word_ai_openai": 1074,
+    "wordbook": 21,
+    "word_category": 227
+  },
+  "sha256": {
+    "word": "c0c3dc115153884e478a7609fa14a794ff1408d80be81f4b7997a556bb3317e1",
+    "word_ai_deepseek": "1cbcdf984d6463657c00924143ef86abc5ca260e02647a5b38db0db0a3dd49bb",
+    "word_ai_openai": "af8bdf2137a4a18d21db08dc9e61f819860f121ce06f02d5e4768990479fd22b",
+    "wordbook": "f31df123c31ea07915170e3f3a7c22c0b68c9c5e6cb33685d2ab31a2dc2299cb",
+    "word_category": "76c268303c9c1d87f4112061283b5dd3465d110295e919878b3a6bb8e47f61d2"
+  },
+  "version": "313c1122c642e581"
+}

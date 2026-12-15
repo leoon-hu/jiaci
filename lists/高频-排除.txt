@@ -19,3 +19,9 @@ rising
 viewing
 dealing
 expanding
+# 新概念英语配套词表补进 word 表的词：原本不在高频系列里，补进来后不改变高频系列（2026-12-12）
+dutch
+caribbean
+turkish
+varying
+swedish

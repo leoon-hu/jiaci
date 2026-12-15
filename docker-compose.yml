@@ -1,0 +1,61 @@
+# 本机一条命令跑起来：docker compose up -d，然后打开 http://localhost:3000
+# 第一次启动要建表、导入词条数据包、下载 ECDICT、构建，约 5–10 分钟，进度看 docker compose logs -f app。
+# 可选设置写在同目录的 .env 里（docker compose 会自动读）：
+#   APP_PORT=3000                       本机端口
+#   APP_URL=http://localhost:3000       浏览器里打开的地址（端口或主机名改了要一起改；分享卡片、robots 与后台的来源校验按它）
+#   APP_BIND=127.0.0.1                  只让本机访问；改成 0.0.0.0 才能从局域网的手机打开（那时请配 RESEND_API_KEY 并设 OTP_SHOW_CODE=0）
+#   OTP_SHOW_CODE=1                     没配邮件服务时把登录验证码直接显示在登录页（只适合自己用的部署）
+#   RESEND_API_KEY=                     配了就真的发验证码邮件（发件地址在 system_config 的 mail.from_address）
+#   DEEPSEEK_API_KEY=                   配了详情页才有「生成 AI 资料」
+#   ADMIN_PATH=                         后台入口路径（32–128 位字母数字 - _），账号用 docker compose exec app npm run admin -- create <用户名>
+#   ECDICT=1                            0 = 不下载导入 ECDICT 词典
+name: jiaci
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aiword
+      POSTGRES_PASSWORD: aiword
+      POSTGRES_DB: aiword
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aiword -d aiword"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  app:
+    build: .
+    image: jiaci:local
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgresql://aiword:aiword@db:5432/aiword?schema=public
+      SITE_URL: ${APP_URL:-http://localhost:${APP_PORT:-3000}}
+      OTP_SHOW_CODE: ${OTP_SHOW_CODE:-1}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      ADMIN_PATH: ${ADMIN_PATH:-}
+      ECDICT: ${ECDICT:-1}
+    volumes:
+      # 会话密钥、按需合成的发音音频
+      - storage:/app/storage
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15m
+      retries: 3
+
+volumes:
+  db:
+  storage:

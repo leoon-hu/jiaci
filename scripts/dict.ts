@@ -2,9 +2,10 @@
  * 运营脚本：外部词典数据（ECDICT，MIT 协议）→ dict_entry → word 表。不调用任何 AI / 付费接口。
  *
  * 用法（在项目根目录）：
- *   npm run dict:load  [-- --file data/ecdict/ecdict.csv]
+ *   npm run dict:load  [-- --file data/ecdict/ecdict.csv] [--download] [--if-empty]
  *       ecdict.csv 全量写入 dict_entry（先清空再写，约 77 万行，1–3 分钟）。
- *       文件下载：https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv
+ *       文件下载：https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv（约 66 MB）
+ *       --download：文件不存在就先下载到 --file 的位置；--if-empty：dict_entry 里已经有数据就什么都不做（初始化脚本用，重复执行不重导）
  *   npm run dict:sync  [-- --max-rank 30000] [--forms] [--only words|phrases] [--limit N] [--dry-run] [--prune]
  *       按规则把 dict_entry 筛入 word 表：有考试标签 / 牛津 3000 / 柯林斯星级的词与短语直接收；
  *       当代语料词频排名 frq ≤ max-rank 的词也收（BNC 排名不单独作数），但纯变形（went / abandoned 这类）不收，除非 --forms。
@@ -15,7 +16,11 @@
  *       两张表的数量统计（按标签 / 类型）。
  */
 import "dotenv/config";
-import { createReadStream, existsSync } from "fs";
+import { createReadStream, createWriteStream, existsSync, mkdirSync, renameSync } from "fs";
+import path from "path";
+import { Readable } from "stream";
+import { pipeline } from "stream/promises";
+import type { ReadableStream as WebReadableStream } from "stream/web";
 import { PrismaClient, Prisma } from "@prisma/client";
 import { mergeDictRows, selectReason, wordCreateData, type DictFields, type DictRow } from "../src/lib/dict";
 import { isValidWord, wordKind } from "../src/lib/words";
@@ -26,7 +31,7 @@ const argv = process.argv.slice(2);
 const cmd = argv[0];
 const has = (f: string) => argv.includes(`--${f}`);
 const arg = (n: string, d: string) => { const i = argv.indexOf(`--${n}`); return i > -1 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : d; };
-const usage = () => { console.error("用法：npx tsx scripts/dict.ts load [--file 路径] | sync [--max-rank 30000] [--forms] [--only words|phrases] [--limit N] [--dry-run] | stats"); process.exit(1); };
+const usage = () => { console.error("用法：npx tsx scripts/dict.ts load [--file 路径] [--download] [--if-empty] | sync [--max-rank 30000] [--forms] [--only words|phrases] [--limit N] [--dry-run] | stats"); process.exit(1); };
 
 /** 流式解析 CSV：状态机在 src/lib/csv.ts（那里有单测） */
 async function* csvRows(file: string): AsyncGenerator<string[]> {
@@ -41,8 +46,23 @@ const HEADER = ["word", "phonetic", "definition", "translation", "pos", "collins
 const text = (s: string) => { const v = s.replace(/\\n/g, "\n").replace(/\\r/g, "").trim(); return v || null; };
 const int = (s: string) => { const n = parseInt(s, 10); return Number.isFinite(n) && n > 0 ? n : null; };
 
+const ECDICT_URL = "https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv";
+
+/** 下载到临时文件再改名：中途断了不会留下半个 csv 被当成完整的 */
+async function download(url: string, file: string) {
+  console.log(`下载 ${url} → ${file}`);
+  mkdirSync(path.dirname(file), { recursive: true });
+  const res = await fetch(url);
+  if (!res.ok || !res.body) throw new Error(`下载失败：HTTP ${res.status}`);
+  const tmp = `${file}.part`;
+  await pipeline(Readable.fromWeb(res.body as WebReadableStream<Uint8Array>), createWriteStream(tmp));
+  renameSync(tmp, file);
+}
+
 async function load() {
   const file = arg("file", "data/ecdict/ecdict.csv");
+  if (has("if-empty") && (await prisma.dictEntry.findFirst({ select: { spelling: true } }))) { console.log("dict_entry 已有数据，跳过（--if-empty）"); return; }
+  if (!existsSync(file) && has("download")) await download(arg("url", ECDICT_URL), file);
   if (!existsSync(file)) { console.error(`找不到 ${file}，请先下载：curl -L -o ${file} https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv`); process.exit(1); }
   const t0 = Date.now();
   // 先读一行校验表头再清空：反过来的话表头不符就留下一张空表，期间新建的词条永久没有词典字段（审计 F086）
@@ -52,7 +72,9 @@ async function load() {
   const removed = await prisma.dictEntry.deleteMany();
   console.log(`清空 dict_entry：${removed.count} 行`);
   let batch: Prisma.DictEntryCreateManyInput[] = [], total = 0, bad = 0;
-  const flush = async () => { if (!batch.length) return; await prisma.dictEntry.createMany({ data: batch, skipDuplicates: true }); total += batch.length; batch = []; process.stdout.write(`写入 ${total} 行\r`); };
+  const flush = async () => { if (!batch.length) return; await prisma.dictEntry.createMany({ data: batch, skipDuplicates: true }); total += batch.length; batch = [];
+    // 终端里原地刷新；容器日志之类不是终端的，每 10 万行打一行（\r 在那里会堆成一整行）
+    if (process.stdout.isTTY) process.stdout.write(`写入 ${total} 行\r`); else if (total % 100_000 === 0) console.log(`写入 ${total} 行`); };
   for await (const r of rows) {
     if (r.length !== HEADER.length || !r[0].trim()) { bad++; continue; }
     const word = r[0].trim();

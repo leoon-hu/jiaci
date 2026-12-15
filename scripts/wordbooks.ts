@@ -26,6 +26,8 @@
  *   - 常用短语：lists/短语-常用动词短语.txt 在前，再加牛津标记或柯林斯 ≥ 2 星的短语；其余带词典信号或场景词表里的短语进「常用词组」；
  *     专名短语（英国机构名等）不收；只出现在考试短语表里的短语不进这两本。
  *   - 生活场景：lists/场景-*.txt 按文件顺序。
+ *   - 课本配套（新概念英语第 1–4 册）：data/textbooks/新概念英语-N.txt 按课本顺序（只在本机、不进仓库；没有这个文件就不定义这本），
+ *     与考试词库同一套剔除（功能词、专名但放行常用地名、排除表、变形换原形、只留美式拼写），短语按常用短语的规则（不收占位短语与专名短语），保持课本里的先后。
  *   - 可重复执行：按名称找到已有内置词库后整表刷新成员与顺序；用户学习进度按词保存，不受影响。
  */
 import "dotenv/config";
@@ -48,12 +50,14 @@ const force = argv.includes("--force");
 const onlyIdx = argv.indexOf("--only");
 const only = onlyIdx > -1 ? argv[onlyIdx + 1] : null;
 const LISTS = path.join(process.cwd(), "lists");
+/** 课本配套词表：教材的逐课生词，只在本机（data/ 不进仓库） */
+const TEXTBOOK_DIR = path.join(process.cwd(), "data", "textbooks");
 
 type Cand = {
   id: string; spelling: string; kind: "word" | "phrase"; tags: string[]; frq: number | null; bnc: number | null; rank: number | null;
   collins: number | null; oxford: boolean; translation: string | null; display: string | null; hasSignal: boolean; base: string | null; form: string | null;
 };
-type Ctx = { all: Cand[]; bySpelling: Map<string, Cand>; list: (name: string) => Cand[] };
+type Ctx = { all: Cand[]; bySpelling: Map<string, Cand>; list: (name: string) => Cand[]; textbook: (file: string) => Cand[] };
 type Book = { name: string; note: string; pick: (ctx: Ctx) => Cand[] };
 
 const byRank = (a: Cand, b: Cand) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || a.spelling.localeCompare(b.spelling);
@@ -61,8 +65,8 @@ const byRank = (a: Cand, b: Cand) => (a.rank ?? 1e9) - (b.rank ?? 1e9) || a.spel
 const phraseRank = (c: Cand, by: Map<string, Cand>) => { let r = 0; for (const t of c.spelling.split(" ")) { if (isStopword(t)) continue; const wr = by.get(t)?.rank ?? 1e5; if (wr > r) r = wr; } return r || 1e5; };
 const byPhrase = (by: Map<string, Cand>) => (a: Cand, b: Cand) => Number(b.oxford) - Number(a.oxford) || (b.collins ?? 0) - (a.collins ?? 0) || phraseRank(a, by) - phraseRank(b, by) || a.spelling.localeCompare(b.spelling);
 const union = (...lists: Cand[][]) => { const seen = new Set<string>(); const out: Cand[] = []; for (const l of lists) for (const c of l) if (!seen.has(c.spelling)) { seen.add(c.spelling); out.push(c); } return out; };
-const readText = (name: string) => (existsSync(path.join(LISTS, name)) ? readFileSync(path.join(LISTS, name), "utf8") : "");
-const readList = (name: string) => parseListFile(readText(name), normalizeWord, isValidWord);
+const readText = (name: string, dir = LISTS) => (existsSync(path.join(dir, name)) ? readFileSync(path.join(dir, name), "utf8") : "");
+const readList = (name: string, dir = LISTS) => parseListFile(readText(name, dir), normalizeWord, isValidWord);
 /** 所有单词库都排除的词：月份缩写、Dr、专名规则漏掉的国名地名等；高频系列另外排除和原形并存的 better / best / left */
 const EXCLUDE = new Set(readList("排除.txt"));
 const HF_EXCLUDE = new Set(readList("高频-排除.txt"));
@@ -75,7 +79,7 @@ const wordOk = (c: Cand, places = false) => c.kind === "word" && !isJunkShort(c)
 /** 变形去重（原形不在本里的换成原形） */
 const dedupeForms = (list: Cand[], ctx: Ctx) => dropInflections(list, { available: ctx.bySpelling, keep: INFLECTION_KEEP });
 /** 专名短语里仍值得学的几个 */
-const PHRASE_KEEP = new Set(["id card", "new year", "christmas tree", "christmas eve", "christmas card", "santa claus", "ice age", "milky way", "cd player", "third world", "native american", "american football"]);
+const PHRASE_KEEP = new Set(["id card", "new year", "christmas tree", "christmas eve", "christmas card", "santa claus", "ice age", "milky way", "cd player", "third world", "native american", "american football", "taxi driver"]);
 
 let hfCache: Cand[] | null = null;
 /** 高频系列的池子：按规则筛选并排好序，三本各切一段 */
@@ -114,6 +118,13 @@ const ieltsCore: Book = {
 const scenario = (title: string, file: string): Book => ({ name: `海外生活 · ${title}`, note: `lists/${file} 按文件顺序`, pick: (ctx) => ctx.list(file) });
 const SCENARIOS: [string, string][] = [["租房与家居", "场景-租房与家居.txt"], ["看病与药房", "场景-看病与药房.txt"], ["银行税务办事", "场景-银行税务办事.txt"], ["职场与邮件", "场景-职场与邮件.txt"], ["孩子上学", "场景-孩子上学.txt"], ["数字生活", "场景-数字生活.txt"]];
 
+/** 课本配套：本机有词表文件的才定义（公开仓库里没有这些文件） */
+const TEXTBOOKS: [number, string][] = [1, 2, 3, 4].map((n): [number, string] => [n, `新概念英语-${n}.txt`]).filter(([, file]) => existsSync(path.join(TEXTBOOK_DIR, file)));
+const textbook = (n: number, file: string): Book => ({
+  name: `新概念英语第 ${n} 册配套词汇`, note: `data/textbooks/${file} 按课本顺序，单词库剔除规则（放行常用地名）+ 常用短语规则`,
+  pick: (ctx) => preferAmerican(dedupeForms(ctx.textbook(file).filter((c) => (c.kind === "word" ? wordOk(c, true) : phraseOk(c))), ctx), ctx.bySpelling),
+});
+
 /** 内置词库定义 */
 export const BOOKS: Book[] = [
   { name: "高频核心", note: "词频池前 1000", pick: (ctx) => hfPool(ctx).slice(0, 1000) },
@@ -121,6 +132,7 @@ export const BOOKS: Book[] = [
   { name: "高频拓展", note: "词频池第 3001 起（含牛津 / 柯林斯核心词）", pick: (ctx) => hfPool(ctx).slice(3000) },
   // 雅思核心排在雅思词汇前面：先学核心再学全本，与高频核心 → 进阶 → 拓展的顺序一致
   ...EXAM_TAGS.flatMap((tag) => (tag === "ielts" ? [ieltsCore, examBook(tag)] : [examBook(tag)])),
+  ...TEXTBOOKS.map(([n, file]) => textbook(n, file)),
   { name: "学术词汇", note: "AWL 570 词族按 sublist 顺序 + 派生词，再加 NAWL（留学 / 学术写作）", pick: (ctx) => dedupeForms(union(ctx.list("词表-AWL.txt"), ctx.list("词表-NAWL.txt")).filter((c) => wordOk(c)), ctx) },
   {
     name: "常用短语", note: "lists/短语-常用动词短语.txt 在前，再加牛津标记或柯林斯 ≥ 2 星的短语",
@@ -142,6 +154,7 @@ async function ensureListWords(): Promise<string[]> {
   const files = readdirSync(LISTS).filter((f) => f.endsWith(".txt") && !f.includes("排除"));
   const wanted = new Set<string>();
   for (const f of files) for (const w of readList(f)) wanted.add(w);
+  for (const [, f] of TEXTBOOKS) for (const w of readList(f, TEXTBOOK_DIR)) wanted.add(w);
   const all = [...wanted];
   const existing = new Set<string>();
   for (let i = 0; i < all.length; i += 2000) for (const w of await prisma.word.findMany({ where: { spelling: { in: all.slice(i, i + 2000) } }, select: { spelling: true } })) existing.add(w.spelling);
@@ -175,7 +188,8 @@ async function main() {
     .filter((c) => !isStopword(c.spelling) && !(c.spelling.length <= 3 && c.spelling.includes("'")));
   const bySpelling = new Map(all.map((c) => [c.spelling, c]));
   const listCache = new Map<string, Cand[]>();
-  const ctx: Ctx = { all, bySpelling, list: (name) => { if (!listCache.has(name)) listCache.set(name, readList(name).map((w) => bySpelling.get(w)).filter((c): c is Cand => !!c && !isStopword(c.spelling))); return listCache.get(name)!; } };
+  const fromList = (key: string, words: () => string[]) => { if (!listCache.has(key)) listCache.set(key, words().map((w) => bySpelling.get(w)).filter((c): c is Cand => !!c && !isStopword(c.spelling))); return listCache.get(key)!; };
+  const ctx: Ctx = { all, bySpelling, list: (name) => fromList(name, () => readList(name)), textbook: (file) => fromList(`textbook:${file}`, () => readList(file, TEXTBOOK_DIR)) };
   console.log(`候选词条 ${all.length}（word 表 ${rows.length}）${dry ? "，试运行不写库" : ""}`);
   const summary: string[] = [];
   // 公开词库页按名字找 slug（lib/public-books.ts），定义里有、清单里没有的词库在 /dict 上就不可见

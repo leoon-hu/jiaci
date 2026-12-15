@@ -41,3 +41,8 @@ forwards
 overjoyed
 flustered
 enthralled
+# 新概念英语配套词汇里的独立词（2026-12-12）
+overalls
+foundations
+lines
+potholing

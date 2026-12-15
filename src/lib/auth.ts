@@ -33,9 +33,9 @@ const sessionKey = (token: string) => createHash("sha256").update(token).digest(
 export function normalizeEmail(e: string) {
   return e.trim().toLowerCase();
 }
-export function isValidEmail(e: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
-}
+import { isValidEmail } from "./email";
+
+export { isValidEmail };
 
 export class AuthError extends Error {
   constructor(public code: string, message: string, public status = 400) {
