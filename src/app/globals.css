@@ -116,6 +116,11 @@ p{margin:0 0 10px}
 .pomo-btn.on.break{background:var(--ok-soft);color:var(--ok)}
 .pomo-btn.on.break:hover{color:var(--ok)}
 .pomo-btn.paused{opacity:.75}
+.pomo-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.pomo-head h3{margin:0}
+.pomo-close{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-right:-6px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pomo-close svg{width:18px;height:18px}
+.pomo-close:hover{background:var(--bg);color:var(--text)}
 .pomo-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;font-weight:500}
 .pomo-row .seg button{font-size:13px}
 .pomo-clock{font-size:56px;font-weight:800;letter-spacing:1px;text-align:center;font-variant-numeric:tabular-nums;line-height:1.1;margin:10px 0 4px}

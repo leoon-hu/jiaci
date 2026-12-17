@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
-import { IconPause, IconTimer } from "./Icons";
+import { IconPause, IconTimer, IconX } from "./Icons";
 import { useToast } from "./Toast";
 import { BREAK_OPTIONS, FOCUS_OPTIONS, isPaused, isRunning } from "@/lib/pomodoro";
 import { onPomodoroEvent, pomoClock, pomoProgress, setPomoDurations, startFocus, stopPomo, togglePomo, usePomodoro } from "@/lib/client/pomodoro";
@@ -34,13 +34,23 @@ export default function PomodoroButton({ compact = false }: { compact?: boolean 
   );
 }
 
+/** 弹窗标题行：右上角「关闭窗口」×——只收起窗口，计时不受影响（放弃 / 跳过休息是另外的按钮） */
+function PomoHead({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="pomo-head">
+      <h3>番茄钟</h3>
+      <button type="button" className="pomo-close" onClick={onClose} aria-label="关闭窗口" title="关闭窗口"><IconX /></button>
+    </div>
+  );
+}
+
 function PomodoroModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const p = usePomodoro();
   const { s } = p;
   if (s.phase === "idle") {
     return (
       <Modal open={open} onClose={onClose}>
-        <h3>番茄钟</h3>
+        <PomoHead onClose={onClose} />
         <p>专注一段时间，到点提醒你休息；剩余时间一直显示在顶栏上。</p>
         <div className="pomo-row"><span>专注</span><div className="seg">{FOCUS_OPTIONS.map((m) => <button key={m} type="button" className={s.focusMin === m ? "active" : ""} onClick={() => setPomoDurations({ focusMin: m })}>{m} 分钟</button>)}</div></div>
         <div className="pomo-row"><span>休息</span><div className="seg">{BREAK_OPTIONS.map((m) => <button key={m} type="button" className={s.breakMin === m ? "active" : ""} onClick={() => setPomoDurations({ breakMin: m })}>{m} 分钟</button>)}</div></div>
@@ -54,7 +64,7 @@ function PomodoroModal({ open, onClose }: { open: boolean; onClose: () => void }
   const running = isRunning(s);
   return (
     <Modal open={open} onClose={onClose}>
-      <h3>番茄钟</h3>
+      <PomoHead onClose={onClose} />
       <div className="pomo-clock">{pomoClock(p)}</div>
       <div className={`pomo-phase ${s.phase}`}>{s.phase === "focus" ? `专注 ${s.focusMin} 分钟` : `休息 ${s.breakMin} 分钟`}{running ? "" : "（已暂停）"}</div>
       <div className="progress thin"><i className={s.phase === "break" ? "ok" : undefined} style={{ width: `${pomoProgress(p) * 100}%` }} /></div>
