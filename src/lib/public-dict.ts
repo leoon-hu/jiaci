@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { AI_PROVIDERS, aiDetailSelect, aiRelationOf, aiRowOf, isFullAiRow, type AiProvider } from "./ai/providers";
 import { wordCore, wordView, type WordView } from "./word-view";
@@ -9,7 +9,7 @@ import { isValidWord, normalizeWord, wordKind, type WordKind } from "./words";
 import { candidateLemmas, lemmaBase, tokenize } from "./lemma";
 import { bookByName, type PublicBook } from "./public-books";
 import { wordCategories } from "./categories-db";
-import type { WordCategory } from "./categories";
+import { shortGloss, type WordCategory } from "./categories";
 import { getConfigInt } from "./config";
 import { siteUrl } from "./site";
 import { brandExample, pickBrandWords, type BrandMark } from "./brand";
@@ -17,7 +17,7 @@ import { lockedOf, withoutLocked, type LockedBlocks } from "./locked";
 
 /**
  * 公开词条页 / 词库页（/dict/…，匿名可看，供搜索引擎收录）的取数。
- * 只公开 word 表（AI 资料几乎全覆盖），不查 dict_entry——77 万行词典原文页面薄、量大，只会拖累收录；
+ * 只公开 word 表，不把 dict_entry 的词典原文单独做成词条页；
  * 资料固定取 AI_PROVIDERS[0]（用户设置里的「来源」是登录后的事），没有的词用词典字段兜底。
  * 助记 / 词源与构词 / 易混词 / 常见错误四块登录后才看（需求 3.7 P13），取数时就去掉，只留各有几条。
  * 这里的函数都不碰 cookies / headers，页面才能走 ISR（每天再生成一次）。
@@ -28,18 +28,29 @@ export const BOOK_PAGE_SIZE = 100;
 /** sitemap 每片词条数 */
 export const SITEMAP_SHARD = 5000;
 
+// 导入词表时，即使没有匹配到词典也会写入 word。只有公开页能显示核心义的词才推荐给搜索引擎。
+// 与 wordView 一致，只看公开厂商的 core 和词典兜底的 translation。计数、分片和正文内链用同一条件。
+const publicAiTable = PUBLIC_AI === "deepseek" ? Prisma.sql`word_ai_deepseek` : Prisma.sql`word_ai_openai`;
+const definedWords = Prisma.sql`
+  FROM word w LEFT JOIN ${publicAiTable} ai ON ai.word_id = w.id
+  WHERE (ai.core ~ '[^[:space:]]' OR w.translation ~ '[^[:space:]]')`;
+
 export { spellingToPath, dictUrl, pathToSpelling, bookPageUrl } from "./dict-url";
+
+type NearbyWord = { direction: "prev" | "next"; spelling: string; display: string | null; gloss: string | null };
 
 export type PublicWord = {
   id: string; spelling: string; display: string | null; kind: WordKind;
   view: WordView; freq: WordFreq;
-  /** 收录本词的内置词库（按展示顺序） */
-  books: PublicBook[];
+  /** 收录本词的内置词库及本词所在页（按展示顺序） */
+  books: (PublicBook & { page: number })[];
+  /** 按拼写顺序的相邻词条，不在内置词库里的词也可以连续浏览 */
+  neighbors: NearbyWord[];
   /** 同类词（需求 3.4 I7）：本词所属的类别及各类别里的其它词；成员都在 word 表里，页面上每个都是内链 */
   categories: WordCategory[];
-  /** 正文里可以链到别的词条的 token（小写）→ 目标拼写；只链 word 表里有的词 */
+  /** 正文里可以链到别的词条的 token（小写）→ 有公开释义的目标拼写 */
   links: Record<string, string>;
-  /** AI 资料生成时间（sitemap 的 lastmod） */
+  /** 公开资料更新时间，与 sitemap 的 lastmod 一致 */
   updatedAt: Date | null;
   /** 来源标注（需求 3.7 P12）：名单里的词在一条例句的译文后面带一处，不在名单里是 null */
   brand: BrandMark | null;
@@ -87,7 +98,7 @@ function englishTexts(v: WordView): string[] {
 }
 
 /**
- * 内链表：正文里每个英文 token（含整条短语，如词族里的 give up）→ word 表里存在的拼写。
+ * 内链表：正文里每个英文 token（含整条短语，如词族里的 give up）→ 有公开释义的拼写。
  * token 本身不在表里就试它的原形（abandoned → abandon，挑法同点词小框的 pickLemma），都没有就不链；
  * 本词自己也不链——本词页上的变形（plume 页的 plumes）也不链，不能因为本词被排除就退到 plum 去。
  */
@@ -108,7 +119,9 @@ async function linkTable(headword: string, texts: string[]): Promise<Record<stri
   if (!phrases.size && !cands.size) return {};
   const lemmas = await dictLemmas(Array.from(cands.keys(), lemmaBase));
   const all = new Set([...phrases, ...Array.from(cands.values()).flat(), ...Array.from(lemmas.values()).filter(isValidWord)]);
-  const rows = await prisma.word.findMany({ where: { spelling: { in: Array.from(all) } }, select: { spelling: true, exchange: true } });
+  if (!all.size) return {};
+  const rows = await prisma.$queryRaw<Array<{ spelling: string; exchange: string | null }>>`
+    SELECT w.spelling, w.exchange ${definedWords} AND w.spelling IN (${Prisma.join([...all])})`;
   const exchange = new Map(rows.map((r) => [r.spelling, r.exchange]));
   const has = (s: string) => exchange.has(s);
   const links: Record<string, string> = {};
@@ -118,6 +131,21 @@ async function linkTable(headword: string, texts: string[]): Promise<Record<stri
     if (hit && hit !== headword) links[token] = hit;
   }
   return links;
+}
+
+/** 从当前拼写向前、向后各找一个带释义的词，复用站点地图的筛选条件与排序。 */
+async function nearbyWords(spelling: string): Promise<NearbyWord[]> {
+  type Row = Omit<NearbyWord, "gloss"> & { translation: string | null; core: string | null };
+  const rows = await prisma.$queryRaw<Row[]>`
+    (SELECT 'prev' AS direction, w.spelling, w.display, w.translation, ai.core
+     ${definedWords} AND w.spelling < ${spelling} ORDER BY w.spelling DESC LIMIT 1)
+    UNION ALL
+    (SELECT 'next' AS direction, w.spelling, w.display, w.translation, ai.core
+     ${definedWords} AND w.spelling > ${spelling} ORDER BY w.spelling ASC LIMIT 1)
+    ORDER BY direction DESC`;
+  return rows.map(({ core, translation, ...item }) => ({
+    ...item, gloss: shortGloss(wordCore({ translation }, { core }).def),
+  }));
 }
 
 /** 公开词条：查不到（不在 word 表）返回 null。generateMetadata 与页面各调一次，用 React cache 合并成一次查询 */
@@ -132,17 +160,21 @@ export const loadPublicWord = cache(async (spelling: string): Promise<PublicWord
   // 登录后才看的四块在这里就去掉（需求 3.7 P13）：页面的 HTML 与内嵌数据里都不能有，内链表也不必为它们查词
   const locked = lockedOf(full);
   const view = withoutLocked(full);
-  const [memberships, links, categories, branded] = await Promise.all([
-    prisma.wordbookWord.findMany({ where: { wordId: word.id, wordbook: { type: "builtin" } }, select: { wordbook: { select: { name: true, sortOrder: true } } }, orderBy: { wordbook: { sortOrder: "asc" } } }),
+  const [memberships, links, categories, branded, neighbors] = await Promise.all([
+    prisma.wordbookWord.findMany({ where: { wordId: word.id, wordbook: { type: "builtin" } }, select: { sortOrder: true, wordbook: { select: { name: true } } }, orderBy: { wordbook: { sortOrder: "asc" } } }),
     linkTable(spelling, englishTexts(view)),
     wordCategories(word.id, PUBLIC_AI),
     brandWords(),
+    view.core ? nearbyWords(spelling) : [],
   ]);
   // 同类词的成员本来就都在 word 表里，直接进内链表，不用再查一遍
   for (const c of categories) for (const w of c.words) links[w.spelling] = w.spelling;
-  const books = memberships.map((m) => bookByName(m.wordbook.name)).filter((b): b is PublicBook => !!b);
+  const books = memberships.flatMap((m) => {
+    const book = bookByName(m.wordbook.name);
+    return book ? [{ ...book, page: Math.floor(m.sortOrder / BOOK_PAGE_SIZE) + 1 }] : [];
+  });
   const brand = branded.has(spelling) ? brandExample(spelling, view.examples, new URL(siteUrl()).host) : null;
-  return { id: word.id, spelling, display: word.display, kind: wordKind(spelling), view, freq: wordFreq(word), books, categories, links, updatedAt: ai?.generatedAt ?? null, brand, locked };
+  return { id: word.id, spelling, display: word.display, kind: wordKind(spelling), view, freq: wordFreq(word), books, neighbors, categories, links, updatedAt: ai?.generatedAt ?? word.dictUpdatedAt, brand, locked };
 });
 
 /** phonetic 不带斜杠（见 loadPublicWord） */
@@ -179,11 +211,13 @@ export const loadPublicBooks = cache(async (): Promise<Array<PublicBook & { word
   return rows.map((r) => { const b = bookByName(r.name); return b ? { ...b, wordCount: r.wordCount } : null; }).filter((b): b is PublicBook & { wordCount: number } => !!b);
 });
 
-/** sitemap：词条总数与某一片的拼写 + 更新时间（按拼写排序，分片稳定） */
-export const countPublicWords = () => prisma.word.count();
-export async function listPublicWords(shard: number): Promise<Array<{ spelling: string; updatedAt: Date | null }>> {
-  const rel = aiRelationOf(PUBLIC_AI);
-  type Row = { spelling: string } & Record<string, { generatedAt: Date } | null>;
-  const rows = (await prisma.word.findMany({ orderBy: { spelling: "asc" }, skip: shard * SITEMAP_SHARD, take: SITEMAP_SHARD, select: { spelling: true, [rel]: { select: { generatedAt: true } } } as Prisma.WordSelect })) as unknown as Row[];
-  return rows.map((r) => ({ spelling: r.spelling, updatedAt: r[rel]?.generatedAt ?? null }));
+/** sitemap：先过滤再分页，避免空词条占用名额或产生空分片。 */
+export async function countPublicWords() {
+  const [row] = await prisma.$queryRaw<Array<{ total: number }>>`SELECT count(*)::int AS total ${definedWords}`;
+  return row.total;
+}
+export function listPublicWords(shard: number) {
+  return prisma.$queryRaw<Array<{ spelling: string; updatedAt: Date | null }>>`
+    SELECT w.spelling, COALESCE(ai.generated_at, w.dict_updated_at) AS "updatedAt"
+    ${definedWords} ORDER BY w.spelling LIMIT ${SITEMAP_SHARD} OFFSET ${shard * SITEMAP_SHARD}`;
 }

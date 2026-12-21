@@ -15,3 +15,5 @@ export function pathToSpelling(raw: string): string | null {
 }
 /** 词库页第 n 页的地址：第 1 页不带页码 */
 export const bookPageUrl = (slug: string, page: number) => (page <= 1 ? `/dict/book/${slug}` : `/dict/book/${slug}/${page}`);
+/** 词条页「收录于」链接定位到词库里的这一行。 */
+export const bookWordId = (spelling: string) => `word-${spellingToPath(spelling)}`;

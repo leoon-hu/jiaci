@@ -15,6 +15,10 @@ export async function middleware(req: NextRequest) {
     headers.set("x-pathname", pathname + req.nextUrl.search);
     if (csp) headers.set("content-security-policy", csp);
     const res = NextResponse.next({ request: { headers } });
+    // 部署端为每个运行实例绑定制品摘要。只对公开页面回传，不信任请求中的同名头。
+    const artifact = process.env.SEO_RELEASE_ARTIFACT;
+    if (artifact && /^[a-f0-9]{64}$/.test(artifact) && /^\/(?:dict(?:\/.*)?|legal\/(?:terms|privacy))?$/.test(pathname))
+      res.headers.set("X-SEO-Artifact", artifact);
     if (csp) res.headers.set("Content-Security-Policy", csp);
     return res;
   };

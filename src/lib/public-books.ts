@@ -5,6 +5,12 @@
  */
 export type PublicBook = { slug: string; name: string; blurb: string };
 
+/** 词库页的标题：名字以「词汇」结尾的只补「表」（四级词汇 → 四级词汇表），别再直接拼「词汇表」；词库名本身不改（按名字查词库） */
+export function bookListTitle(name: string): string {
+  if (name.endsWith("词汇表")) return name;
+  return name + (name.endsWith("词汇") ? "表" : "词汇表");
+}
+
 const life = (slug: string, title: string, blurb: string): PublicBook => ({ slug: `life-${slug}`, name: `海外生活 · ${title}`, blurb });
 /** 课本配套：词表只在运营方本机（教材的逐课生词不随仓库分发），没有的部署里这四本不存在，公开页按名字找不到就不显示 */
 const nce = (n: number, stage: string): PublicBook => ({ slug: `nce${n}`, name: `新概念英语第 ${n} 册配套词汇`, blurb: `《新概念英语》（新版）第 ${n} 册「${stage}」的逐课生词，按课本顺序排列，可以跟着课文一课一课学。去掉了冠词、代词这类功能词与人名、地名（常用国名城市保留），英式拼写换成美式。` });

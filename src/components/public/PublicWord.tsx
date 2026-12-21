@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicWord as Data } from "@/lib/public-dict";
+import { bookPageUrl, bookWordId, dictUrl } from "@/lib/dict-url";
 import { AI_PROVIDER_LABEL } from "@/lib/ai/providers";
 import { lockedLabels } from "@/lib/locked";
 import WordFreqPanel from "@/components/WordFreqPanel";
@@ -127,8 +128,22 @@ export default function PublicWord({ data }: { data: Data }) {
 
       {data.books.length > 0 && (
         <Section id="books" title="收录于">
-          <div className="chips book-chips">{data.books.map((b) => <Link className="chip" href={`/dict/book/${b.slug}`} key={b.slug}>{b.name}</Link>)}</div>
+          <div className="chips book-chips">{data.books.map((b) => (
+            <Link className="chip" href={`${bookPageUrl(b.slug, b.page)}#${bookWordId(hw)}`} key={b.slug} prefetch={false}>{b.name}</Link>
+          ))}</div>
         </Section>
+      )}
+
+      {data.neighbors.length > 0 && (
+        <nav className="word-neighbors" aria-label="按字母顺序浏览词典">
+          {data.neighbors.map((word) => (
+            <Link key={word.direction} href={dictUrl(word.spelling)} rel={word.direction} prefetch={false}>
+              <span>{word.direction === "prev" ? "← 上一词" : "下一词 →"}</span>
+              <b lang="en">{word.display ?? word.spelling}</b>
+              {word.gloss && <small>{word.gloss}</small>}
+            </Link>
+          ))}
+        </nav>
       )}
 
       <aside className="pub-cta card">
@@ -138,7 +153,7 @@ export default function PublicWord({ data }: { data: Data }) {
       </aside>
 
       <p className="ai-source">
-        词条资料由 {v.provider ? AI_PROVIDER_LABEL[v.provider] : "AI"} 生成，词典数据来自 ECDICT，仅供参考。发现错误？<Link href={loginNext} rel="nofollow">登录后可以反馈</Link>。
+        {v.provider && `AI 资料由 ${AI_PROVIDER_LABEL[v.provider]} 生成。`}{v.core && "词典数据来自 ECDICT，仅供参考。"}发现错误？<Link href={loginNext} rel="nofollow">登录后可以反馈</Link>。
       </p>
     </article>
   );

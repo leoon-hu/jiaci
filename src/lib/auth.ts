@@ -89,7 +89,7 @@ export async function requestOtp(rawEmail: string, ip?: string): Promise<{ devCo
   return { devCode: mail.devCode, resendSeconds };
 }
 
-export async function verifyOtp(rawEmail: string, code: string): Promise<{ userId: string; isNew: boolean }> {
+export async function verifyOtp(rawEmail: string, code: string): Promise<{ userId: string; isNew: boolean; createdAt: Date }> {
   const email = normalizeEmail(rawEmail);
   await assertNotDeleted(email);
   const maxAttempts = await getConfigInt("otp.max_attempts");
@@ -113,7 +113,7 @@ export async function verifyOtp(rawEmail: string, code: string): Promise<{ userI
   if (existing?.deletedAt) throw new AuthError("deleted", "该账号已注销，30 天内无法用同一邮箱登录");
   // 首次注册即记录同意的条款版本与时间：登录按钮写的是「同意并登录」，这里留下凭据（审计 F171）
   const user = existing ?? (await prisma.user.create({ data: { email, termsVersion: await getConfig("legal.version"), termsAcceptedAt: new Date() } }));
-  return { userId: user.id, isNew: !existing };
+  return { userId: user.id, isNew: !existing, createdAt: user.createdAt };
 }
 
 async function setSessionCookie(token: string, expiresAt: Date) {

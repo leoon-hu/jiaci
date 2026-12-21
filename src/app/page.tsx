@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -8,6 +9,8 @@ import PublicHeader from "@/components/public/PublicHeader";
 import SiteFooter from "@/components/public/SiteFooter";
 import WordSample from "@/components/public/WordSample";
 import "./landing.css";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // 与 README 共用实机截图，由 npm run readme:shots 更新。
 const previews = [

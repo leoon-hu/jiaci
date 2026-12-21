@@ -30,6 +30,10 @@ if [ "${ECDICT:-1}" != "0" ]; then
 fi
 
 KEY="$(cat .source-hash) ${SITE_URL:-}"
+if [ "${SEO_ACTIVATION_ENABLED:-0}" = "1" ]; then
+  node --import tsx scripts/activation.ts --check || exit 1
+  KEY="$KEY activation:$(sha256sum "${SEO_ACTIVATION_DIR}/plan.json" | cut -d' ' -f1)"
+fi
 if [ ! -f .next/BUILD_KEY ] || [ "$(cat .next/BUILD_KEY)" != "$KEY" ]; then
   echo "== 构建（第一次要几分钟）=="
   rm -rf .next

@@ -249,3 +249,5 @@ npm run categories:build
 ## 许可
 
 代码与数据均以 [MIT](LICENSE) 许可开源：应用源码、`dataset/` 下的词条数据包（AI 资料、内置词库、同类词；其中词典字段同时遵循 ECDICT 的 MIT 许可）、`prisma/` 下的数据库表结构与迁移、`src/lib/ai/schema.ts` 的词条字段契约、`scripts/` 下的离线脚本都可以自由使用、修改与再分发。`lists/` 下词表文件与词典数据的出处及各自的许可见上一节。
+
+关于可选的发布版本核对和学习统计，请参阅[公开页面复验与学习统计](ACTIVATION.md)。

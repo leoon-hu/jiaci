@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { bookListTitle } from "@/lib/public-books";
 import { BOOK_PAGE_SIZE, type PublicBookPage } from "@/lib/public-dict";
-import { bookPageUrl, dictUrl } from "@/lib/dict-url";
+import { bookPageUrl, bookWordId, dictUrl } from "@/lib/dict-url";
 import Ipa from "./Ipa";
 
 const fmt = (n: number) => n.toLocaleString("zh-CN");
@@ -29,14 +30,14 @@ export default function BookList({ data }: { data: PublicBookPage }) {
       <nav className="crumbs" aria-label="位置"><Link href="/">首页</Link><span>›</span><Link href="/dict">词典</Link><span>›</span><span>{book.name}</span></nav>
       <header className="page-head">
         <div>
-          <h1 className="page-title">{book.name}词汇表{page > 1 && <span className="muted">（第 {page} 页）</span>}</h1>
+          <h1 className="page-title">{bookListTitle(book.name)}{page > 1 && <span className="muted">（第 {page} 页）</span>}</h1>
           <p className="page-sub">共 {fmt(wordCount)} 词 · {book.blurb}</p>
         </div>
       </header>
       <ol className="wl" start={first}>
         {rows.map((r, i) => (
-          <li key={r.spelling}>
-            <Link href={dictUrl(r.spelling)}>
+          <li key={r.spelling} id={bookWordId(r.spelling)}>
+            <Link href={dictUrl(r.spelling)} prefetch={false}>
               <span className="n">{first + i}</span>
               <span className="sp" lang="en">{r.display ?? r.spelling}</span>
               {r.phonetic && <Ipa className="ph" text={r.phonetic} />}

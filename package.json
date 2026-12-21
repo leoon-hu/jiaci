@@ -18,6 +18,7 @@
     "ai:fill": "tsx scripts/ai-fill.ts",
     "audio:generate": "tsx scripts/audio.ts generate",
     "audio:stats": "tsx scripts/audio.ts stats",
+    "activation:export": "node --import tsx scripts/activation.ts",
     "admin": "tsx scripts/admin.ts",
     "audio:prune": "tsx scripts/audio.ts prune",
     "test": "vitest run",

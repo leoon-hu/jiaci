@@ -3,7 +3,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/Toast";
 import NavTracker from "@/components/NavTracker";
 import Analytics from "@/components/Analytics";
-import { siteUrl } from "@/lib/site";
+import { shareMeta, siteUrl } from "@/lib/site";
 import { analyticsConfig } from "@/lib/analytics";
 import { installScript, swScript, themeScript } from "@/lib/inline-scripts";
 
@@ -13,9 +13,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "AI加词", template: "%s · AI加词" },
   description: DESCRIPTION,
-  // 分享到微信 / Telegram / X 时的预览卡片；图片是 public/og.png（1200×630），登录后的页面沿用同一张
-  openGraph: { type: "website", siteName: "AI加词", title: "AI加词", description: DESCRIPTION, locale: "zh_CN", images: [{ url: "/og.png", width: 1200, height: 630, alt: "AI加词" }] },
-  twitter: { card: "summary_large_image", title: "AI加词", description: DESCRIPTION, images: ["/og.png"] },
+  // 分享卡片：登录后的页面沿用这一份；公开页各自给（shareMeta 会整块替换这里）
+  ...shareMeta({ title: "AI加词", description: DESCRIPTION }),
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "AI加词", statusBarStyle: "default" },
   // 图标：src/app/icon.svg 与 favicon.ico 由 Next 自动加上；这里补 iOS 主屏图标

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { loadPublicWord } from "@/lib/public-dict";
 import { dictUrl, pathToSpelling } from "@/lib/dict-url";
-import { siteUrl } from "@/lib/site";
+import { shareMeta, siteUrl } from "@/lib/site";
 import PublicWord from "@/components/public/PublicWord";
 
 /** ISR：首次访问时渲染并缓存，一天后再生成；不预渲染任何词（generateStaticParams 为空），构建机不必连库 */
@@ -20,16 +20,21 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "没有收录这个词", robots: { index: false } };
   const w = data.display ?? data.spelling;
   const v = data.view;
-  const core = v.core ?? "";
-  const ex = v.examples[0]?.en ?? "";
-  const description = `${w}${core ? `：${core}` : ""}。${w} 的释义、例句、搭配、句型、近反义辨析与词族${ex ? `。例句：${ex}` : ""}`.slice(0, 160);
-  const title = `${w} 是什么意思？${w} 的用法、例句与搭配`;
+  const ex = v.examples[0];
+  const pair = v.collocations[0];
+  const title = !v.core ? `${w} 暂无释义`
+    : ex && pair ? `${w} 是什么意思？${w} 的用法、例句与搭配`
+    : `${w} 是什么意思？中文释义${ex ? "与例句" : pair ? "与搭配" : ""}`;
+  const description = v.core
+    ? [`${w}：${v.core}`, ex && `例句：${ex.en} ${ex.zh}`, pair && `搭配：${pair.en}（${pair.zh}）`].filter(Boolean).join(" ").slice(0, 160)
+    : `${w} 暂无公开释义，可以浏览词库或查找其他单词。`;
   const url = dictUrl(data.spelling);
   return {
     title, description,
+    // 已入库但还没有释义的词仍可访问、登录学习。补齐资料后随 ISR 自动恢复。
+    ...(!v.core && { robots: { index: false } }),
     alternates: { canonical: url },
-    openGraph: { type: "article", title: `${w} · AI加词`, description, url, images: [{ url: "/og.png", width: 1200, height: 630, alt: "AI加词" }] },
-    twitter: { card: "summary_large_image", title: `${w} · AI加词`, description, images: ["/og.png"] },
+    ...shareMeta({ title: `${w} · AI加词`, description, url, type: "article" }),
   };
 }
 
@@ -38,11 +43,12 @@ export default async function PublicWordPage({ params }: Props) {
   const spelling = pathToSpelling((await params).spelling);
   const data = spelling ? await loadPublicWord(spelling) : null;
   if (!data) notFound();
+  if (!data.view.core) return <PublicWord data={data} />;
   const w = data.display ?? data.spelling;
   const base = siteUrl();
   // 结构化数据：词条（DefinedTerm）+ 面包屑
   const ld = [
-    { "@context": "https://schema.org", "@type": "DefinedTerm", name: w, description: data.view.core ?? undefined, inLanguage: "en", url: base + dictUrl(data.spelling), inDefinedTermSet: { "@type": "DefinedTermSet", name: "AI加词词典", url: `${base}/dict` } },
+    { "@context": "https://schema.org", "@type": "DefinedTerm", name: w, description: data.view.core, inLanguage: "en", url: base + dictUrl(data.spelling), inDefinedTermSet: { "@type": "DefinedTermSet", name: "AI加词词典", url: `${base}/dict` } },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
       { "@type": "ListItem", position: 1, name: "首页", item: `${base}/` },
       { "@type": "ListItem", position: 2, name: "词典", item: `${base}/dict` },

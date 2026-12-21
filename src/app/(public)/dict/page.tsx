@@ -3,15 +3,19 @@ import Link from "next/link";
 import BookCover from "@/components/BookCover";
 import { IconChevron } from "@/components/Icons";
 import { loadPublicBooks } from "@/lib/public-dict";
+import { shareMeta } from "@/lib/site";
 
 export const revalidate = 86400;
 
 const fmt = (n: number) => n.toLocaleString("zh-CN");
 
+const DESCRIPTION = "AI加词的公开词典：2.8 万个单词与短语的释义、例句、搭配、近反义辨析与词族，25 本内置词库——高频核心、考试大纲、新概念英语配套、学术词汇、常用短语与海外生活场景词汇表，无需登录即可查阅。";
+
 export const metadata: Metadata = {
   title: "英语词典与词汇表：中高考、四六级、考研、托福、雅思、GRE",
-  description: "AI加词的公开词典：2.8 万个单词与短语的释义、例句、搭配、近反义辨析与词族，25 本内置词库——高频核心、考试大纲、新概念英语配套、学术词汇、常用短语与海外生活场景词汇表，无需登录即可查阅。",
+  description: DESCRIPTION,
   alternates: { canonical: "/dict" },
+  ...shareMeta({ title: "英语词典与词汇表 · AI加词", description: DESCRIPTION, url: "/dict" }),
 };
 
 /** 词典目录：25 本内置词库的入口（新概念英语四本只在有词表的部署里有）；词条本身靠词库页与站内链接被发现 */

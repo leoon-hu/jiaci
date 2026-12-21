@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bookPageUrl, dictUrl, pathToSpelling, spellingToPath } from "../src/lib/dict-url";
-import { PUBLIC_BOOKS, bookBySlug, bookByName } from "../src/lib/public-books";
+import { PUBLIC_BOOKS, bookBySlug, bookByName, bookListTitle } from "../src/lib/public-books";
 
 describe("公开词条页地址", () => {
   it("空格写成下划线，连字符与撇号原样", () => {
@@ -36,6 +36,18 @@ describe("公开词库清单", () => {
     expect(new Set(PUBLIC_BOOKS.map((b) => b.slug)).size).toBe(25);
     expect(new Set(PUBLIC_BOOKS.map((b) => b.name)).size).toBe(25);
     for (const b of PUBLIC_BOOKS) { expect(b.slug).toMatch(/^[a-z0-9-]+$/); expect(b.blurb.length).toBeGreaterThan(10); }
+  });
+  it("展示标题只补一次词汇表后缀，不改变原名和查询键", () => {
+    expect(bookListTitle("四级词汇")).toBe("四级词汇表");
+    expect(bookListTitle("雅思核心")).toBe("雅思核心词汇表");
+    expect(bookListTitle("英语词汇表")).toBe("英语词汇表");
+    for (const book of PUBLIC_BOOKS) {
+      const title = bookListTitle(book.name);
+      expect(title).toMatch(/词汇表$/);
+      expect(title).not.toContain("词汇词汇");
+      expect(bookListTitle(title)).toBe(title);
+      expect(bookByName(book.name)).toBe(book);
+    }
   });
   it("按 slug / 名字查", () => {
     expect(bookBySlug("ielts-core")?.name).toBe("雅思核心");
