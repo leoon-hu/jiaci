@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { IconChevron } from "./Icons";
 
-export type DropdownOption<T extends string> = { value: T; label: string; /** 右侧灰色小字，如「无资料」 */ note?: string };
+export type DropdownOption<T extends string> = { value: T; label: string; /** 右侧灰色小字，如「无资料」 */ note?: string; /** 列出来但置灰、选不了 */ disabled?: boolean };
 
 /**
  * 自绘下拉选择（替代原生 select：原生弹出层由系统定位，在各端会错位）。
@@ -30,7 +30,7 @@ export default function Dropdown<T extends string>({ value, options, onChange, d
       {open && (
         <div className="dd-menu" role="listbox" aria-label={ariaLabel}>
           {options.map((o) => (
-            <button type="button" role="option" aria-selected={o.value === value} className={o.value === value ? "active" : ""} key={o.value} onClick={() => { setOpen(false); if (o.value !== value) onChange(o.value); }}>
+            <button type="button" role="option" aria-selected={o.value === value} disabled={o.disabled} className={o.value === value ? "active" : ""} key={o.value} onClick={() => { setOpen(false); if (o.value !== value) onChange(o.value); }}>
               <span className="mark">{o.value === value ? "✓" : ""}</span>{o.label}{o.note && <span className="dd-note">{o.note}</span>}
             </button>
           ))}

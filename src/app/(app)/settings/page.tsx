@@ -10,14 +10,15 @@ import { api } from "@/lib/client/api";
 import { resetMeCache, useMe } from "@/lib/client/useMe";
 import { useInstall } from "@/lib/client/install";
 import type { UserSettings } from "@/lib/settings";
+import { isClosedProvider, type AiPreference } from "@/lib/ai/providers";
 import { AUTHOR_CONTACT, OPEN_CLAIM, REPO_URL, SISTER_SITES } from "@/lib/sites";
 import { ContactModal } from "@/components/ContactLink";
 import ShareButton from "@/components/ShareButton";
 import AppVersion from "@/components/AppVersion";
 import "./settings.css";
 
-function Seg<T extends string>({ value, options, onChange }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void }) {
-  return <div className="seg">{options.map(([v, label]) => <button key={v} className={value === v ? "active" : ""} onClick={() => onChange(v)}>{label}</button>)}</div>;
+function Seg<T extends string>({ value, options, onChange, isDisabled }: { value: T; options: Array<[T, string]>; onChange: (v: T) => void; /** 列出来但置灰、选不了 */ isDisabled?: (v: T) => boolean }) {
+  return <div className="seg">{options.map(([v, label]) => <button key={v} className={value === v ? "active" : ""} disabled={isDisabled?.(v)} onClick={() => onChange(v)}>{label}</button>)}</div>;
 }
 function Switch({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return <label className="switch"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} /><span /></label>;
@@ -88,7 +89,7 @@ export default function SettingsPage() {
                     : <button className="btn btn-secondary btn-sm" onClick={() => setGuideOpen(true)}>查看步骤</button>}
                 </div></div>
               )}
-              <div className="row setting wrapm"><div className="main"><div className="title">词条资料来源</div><div className="desc">释义、例句、辨析等由哪家模型填充；「自动」按 DeepSeek、OpenAI 顺序取有资料的，没有资料时显示词典释义</div></div><div className="ctl"><Seg value={s.aiProvider} options={[["auto", "自动"], ["deepseek", "DeepSeek"], ["openai", "OpenAI"]]} onChange={(v) => save({ aiProvider: v })} /></div></div>
+              <div className="row setting wrapm"><div className="main"><div className="title">词条资料来源</div><div className="desc">释义、例句、辨析等由哪家模型填充，没有资料时显示词典释义；OpenAI 只填了一部分词，暂不开放</div></div><div className="ctl"><Seg<AiPreference> value={s.aiProvider} options={[["auto", "自动"], ["deepseek", "DeepSeek"], ["openai", "OpenAI"]]} isDisabled={isClosedProvider} onChange={(v) => { if (!isClosedProvider(v)) save({ aiProvider: v }); }} /></div></div>
             </div>
             <div className="section-title">账号</div>
             <div className="list edge">

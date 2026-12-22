@@ -3,8 +3,7 @@ import { withUser, ok, readJson, ApiError } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { getConfigInt } from "@/lib/config";
 import { isValidWord, normalizeWord } from "@/lib/words";
-import { lookupDictFields } from "@/lib/dict-db";
-import { wordCreateData } from "@/lib/dict";
+import { createWords } from "@/lib/dict-db";
 import { assertOwnBookRoom, createOwnWordbook } from "@/lib/study";
 
 /** 导入单词本（3.3.3）：前端已解析去重，只提交单词数组；新词带词典字段入库，不触发 AI */
@@ -21,11 +20,7 @@ export const POST = withUser(async (req, _ctx, user) => {
   await assertOwnBookRoom(user.id);
 
   // 建词是全局表、可以先做；词库与成员放进一个事务，中途失败不会留下「有数无词」的半状态词库（审计 F016）
-  for (let i = 0; i < words.length; i += 500) {
-    const part = words.slice(i, i + 500);
-    const dict = await lookupDictFields(part);
-    await prisma.word.createMany({ data: part.map((spelling) => wordCreateData(spelling, dict.get(spelling))), skipDuplicates: true });
-  }
+  for (let i = 0; i < words.length; i += 500) await createWords(words.slice(i, i + 500));
   const rows = await prisma.word.findMany({ where: { spelling: { in: words } }, select: { id: true, spelling: true } });
   const idOf = new Map(rows.map((r) => [r.spelling, r.id]));
   const members = words.filter((s) => idOf.has(s)).map((s, k) => ({ wordId: idOf.get(s)!, sortOrder: k }));

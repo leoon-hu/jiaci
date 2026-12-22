@@ -13,7 +13,7 @@ import { speakSequence, voiceKeyOf } from "@/lib/client/speech";
 import { emitWordChanged } from "@/lib/client/word-events";
 import type { WordDetail as Detail } from "@/lib/study";
 import type { RateResult } from "@/lib/scheduler";
-import { AI_PROVIDERS, AI_PROVIDER_LABEL, type AiPreference } from "@/lib/ai/providers";
+import { AI_PROVIDERS, AI_PROVIDER_LABEL, isClosedProvider, type AiPreference } from "@/lib/ai/providers";
 
 /** 左缘多少像素内起手才算「右滑返回」，与 iOS 的边缘手势一致，免得和 SwipeTabs 抢横向滑动 */
 const EDGE = 24;
@@ -77,7 +77,7 @@ export default function WordScreen({ mode, spelling, initial, initialError = "" 
 
   /** 切换词条资料来源：保存到设置（与设置页同一项）并重新加载本词 */
   async function switchProvider(v: AiPreference) {
-    if (switching || v === settings.aiProvider) return;
+    if (switching || v === settings.aiProvider || isClosedProvider(v)) return;
     setSwitching(true);
     try { await update({ aiProvider: v }); await load(); } catch (e) { toast((e as Error).message); } finally { setSwitching(false); }
   }
@@ -103,7 +103,7 @@ export default function WordScreen({ mode, spelling, initial, initialError = "" 
       <span className="book small faint" title={detail?.bookName ?? undefined}>{detail?.bookName ? `${detail.bookIsCurrent ? "当前词库" : "词库"}：${detail.bookName}${detail.ownProgress ? "（独立进度）" : ""}` : ""}</span>
       {detail && (
         <Dropdown<AiPreference> ariaLabel="词条资料来源" value={settings.aiProvider} disabled={switching} onChange={switchProvider}
-          options={[{ value: "auto", label: "自动" }, ...AI_PROVIDERS.map((p) => ({ value: p as AiPreference, label: AI_PROVIDER_LABEL[p], note: detail.aiAvailable.includes(p) ? undefined : "无资料" }))]} />
+          options={[{ value: "auto", label: "自动" }, ...AI_PROVIDERS.map((p) => ({ value: p as AiPreference, label: AI_PROVIDER_LABEL[p], disabled: isClosedProvider(p), note: isClosedProvider(p) ? "暂不开放" : detail.aiAvailable.includes(p) ? undefined : "无资料" }))]} />
       )}
     </div>
   );

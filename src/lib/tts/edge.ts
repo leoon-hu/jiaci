@@ -1,6 +1,6 @@
 /**
  * Edge-TTS 合成引擎：微软 Edge「朗读」接口，Azure 神经音色，免费无 Key，npm 包 msedge-tts。
- * 并发按槽位控制（每个槽位自己的 WebSocket 连接，按音色缓存复用），失败重试 3 次并重建连接。
+ * 并发按槽位控制（每个槽位自己的 WebSocket 连接，按音色缓存复用），失败重建连接再试（retryWait）。
  */
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 
@@ -75,28 +75,50 @@ async function synthOnce(slot: Slot, text: string, voice: string, rate: string):
   return Buffer.concat(chunks);
 }
 
+/** 按需合成从开始算起，超过这么久就不再开新的一轮：用户在等，也别一直占着槽位 */
+const FAST_BUDGET_MS = 12_000;
+/** 握手被限流（429）后各轮之间等多久；按需这一组加上握手本身的时间，正好用满 FAST_BUDGET_MS */
+const LIMITED_WAITS = { fast: [500, 1_000, 1_500, 2_000, 2_000, 2_000], batch: [1_000, 2_000, 4_000, 8_000, 8_000] };
+export const isRateLimited = (e: unknown) => /Unexpected server response: 429\b/.test((e as Error | null)?.message ?? "");
+
+/**
+ * 失败后等多久再试，null = 放弃。limited / failed 是到现在为止两类失败各几次（含这一次），elapsed 是已经用掉的毫秒数。
+ * 限流单独算次数：Edge 会拒掉一部分握手（与我们的并发无关，隔一两秒单独连一次也会碰上，多的时候四成、
+ * 常常连着两三次），三四百毫秒就回，多试几轮不费时间；超时、断线每次要耗掉整个单次预算，次数照旧（按需 2 次、批量 3 次）。
+ */
+export function retryWait(e: unknown, fast: boolean, n: { limited: number; failed: number; elapsed: number }): number | null {
+  const wait = isRateLimited(e)
+    ? LIMITED_WAITS[fast ? "fast" : "batch"][n.limited - 1] ?? null
+    : n.failed < (fast ? 2 : 3) ? 500 * 2 ** (n.failed - 1) : null;
+  return wait !== null && fast && n.elapsed + wait > FAST_BUDGET_MS ? null : wait;
+}
+
 /**
  * 合成一段文本为 MP3（24kHz 48kbps 单声道）；rate 为 SSML 相对语速，如 "-10%"。
- * fast = 接口里的按需合成：预算收到 2 次 × 8 秒，用户等不了三轮 20 秒超时（审计 F073）。
+ * fast = 接口里的按需合成：单次 8 秒、次数更少，用户等不了三轮 20 秒超时（审计 F073）。重试规则见 retryWait。
  */
 export async function synthesizeEdge(text: string, voice: string, rate: string, concurrency = 3, fast = false): Promise<Buffer> {
-  const attempts = fast ? 2 : 3, perTry = fast ? 8_000 : 20_000;
+  const perTry = fast ? 8_000 : 20_000;
   const slot = await acquire(Math.max(1, concurrency));
+  const t0 = Date.now();
+  let limited = 0, failed = 0;
   try {
-    let lastErr: unknown = null;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
+    for (;;) {
+      let err: unknown;
       try {
         const buf = await withTimeout(synthOnce(slot, text, voice, rate), perTry);
         if (buf.length > 0) return buf;
-        lastErr = new Error("Edge-TTS 返回空音频");
-      } catch (e) { lastErr = e; }
+        err = new Error("Edge-TTS 返回空音频");
+      } catch (e) { err = e; }
       // 连接可能已坏：关掉、作废这一代，下次重建
       try { slot.clients.get(voice)?.close(); } catch { /* 已断开 */ }
       slot.clients.delete(voice);
       slot.gen.set(voice, (slot.gen.get(voice) ?? 0) + 1);
-      await new Promise((r) => setTimeout(r, 500 * 2 ** (attempt - 1)));
+      if (isRateLimited(err)) limited++; else failed++;
+      const wait = retryWait(err, fast, { limited, failed, elapsed: Date.now() - t0 });
+      if (wait === null) throw err instanceof Error ? err : new Error(String(err));
+      await new Promise((r) => setTimeout(r, wait));
     }
-    throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
   } finally { release(slot); }
 }
 

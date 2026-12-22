@@ -3,8 +3,7 @@ import { withUser, ok, readJson, ApiError, type Params } from "@/lib/api";
 import { prisma } from "@/lib/db";
 import { appendToWordbook, listWordbookWords, removeFromWordbook } from "@/lib/study";
 import { splitManualInput, MAX_WORD_LEN } from "@/lib/words";
-import { lookupDictFields } from "@/lib/dict-db";
-import { wordCreateData } from "@/lib/dict";
+import { createWords } from "@/lib/dict-db";
 
 /** 手动添加一次最多接受的词条数：再多请走「导入单词本」（审计 F013） */
 const MAX_MANUAL_WORDS = 200;
@@ -52,8 +51,7 @@ export const POST = withUser(async (req, ctx: Params<{ id: string }>, user) => {
   if (!words.length) throw new ApiError(400, "请输入英文单词或短语");
   if (words.length > MAX_MANUAL_WORDS) throw new ApiError(400, `一次最多添加 ${MAX_MANUAL_WORDS} 个词条，更多请用「导入单词本」`);
 
-  const dict = await lookupDictFields(words);
-  await prisma.word.createMany({ data: words.map((s) => wordCreateData(s, dict.get(s))), skipDuplicates: true });
+  await createWords(words);
   const rows = await prisma.word.findMany({ where: { spelling: { in: words } }, select: { id: true, spelling: true } });
   const idOf = new Map(rows.map((r) => [r.spelling, r.id]));
   const r = await appendToWordbook(id, words.filter((s) => idOf.has(s)).map((s) => idOf.get(s)!));

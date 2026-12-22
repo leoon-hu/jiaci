@@ -2,6 +2,7 @@ import { cache } from "react";
 import { z } from "zod";
 import { prisma } from "./db";
 import { getConfigInt } from "./config";
+import { CLOSED_PROVIDERS } from "./ai/providers";
 
 /** 用户设置（需求 3.5），存 user_profile.settings（JSON） */
 export const SettingsSchema = z.object({
@@ -17,8 +18,8 @@ export const SettingsSchema = z.object({
   autoReadDetail: z.boolean(),
   theme: z.enum(["system", "light", "dark"]),
   listMode: z.enum(["both", "en", "zh"]),
-  /** 词条资料来源：auto 按厂商顺序取第一家有资料的；指定厂商没有资料时用词典兜底 */
-  aiProvider: z.enum(["auto", "openai", "deepseek"]),
+  /** 词条资料来源：auto 按厂商顺序取第一家有资料的；指定厂商没有资料时用词典兜底。OpenAI 暂不开放（CLOSED_PROVIDERS），旧值与旧页面提交的都按 DeepSeek 认 */
+  aiProvider: z.preprocess((v) => ((CLOSED_PROVIDERS as readonly unknown[]).includes(v) ? "deepseek" : v), z.enum(["auto", "deepseek"])),
   /** 跑步模式（需求 3.2.6）：每轮取多少个词、每个单词读几遍、读不读释义、例句条数与读法、词间间隔（秒）、语速；在跑步页改，设置页不显示 */
   runWords: z.union([z.literal(30), z.literal(50), z.literal(100), z.literal(150)]),
   runRepeat: z.number().int().min(1).max(3),

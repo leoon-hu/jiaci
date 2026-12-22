@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { prisma } from "./db";
 import { inflectionOf, mergeDictRows, wordCreateData, type DictFields, type DictRow } from "./dict";
+import { registerTexts, targetsOfWord } from "./tts/register";
 
 /** 按小写拼写批量查 dict_entry，大小写变体合并后返回可写入 word 表的词典字段 */
 export async function lookupDictFields(spellings: string[], db: PrismaClient = prisma): Promise<Map<string, DictFields>> {
@@ -29,19 +30,27 @@ export async function dictLemmas(spellings: string[], db: PrismaClient = prisma)
   return out;
 }
 
-/** 取词条，没有则新建；新建时从 dict_entry 带上词典字段（音标 / 中文释义 / 标签 / 词频），不调用 AI */
+/**
+ * 批量建词条（导入 / 手动添加 / 收藏共用）：词表里已有的跳过，新建的带上词典字段，不调用 AI。
+ * 没有 AI 资料的词，中文释义按词典第一条朗读，要登记进 audio_text 按需合成接口才放行——
+ * 不登记的话列表退到浏览器嗓子、跑步模式直接跳过这段。按库里的 translation 登记（后台可能校订过），已有的词也顺带补上。
+ */
+export async function createWords(spellings: string[]) {
+  if (!spellings.length) return;
+  const dict = await lookupDictFields(spellings);
+  await prisma.word.createMany({ data: spellings.map((s) => wordCreateData(s, dict.get(s))), skipDuplicates: true });
+  const bare = await prisma.word.findMany({ where: { spelling: { in: spellings }, aiDeepseek: null, aiOpenai: null }, select: { spelling: true, translation: true } });
+  await registerTexts(prisma, bare.flatMap((w) => targetsOfWord(w.spelling, [], w)).filter((t) => t.kind === "definition"));
+}
+
+/** 取词条，没有则新建（见 createWords）；并发下另一个请求刚插入了同一拼写也不会报错，读回那一行（审计 F179） */
 export async function getOrCreateWord(spelling: string) {
   const found = await prisma.word.findUnique({ where: { spelling } });
   if (found) return found;
-  const dict = (await lookupDictFields([spelling])).get(spelling);
-  try {
-    return await prisma.word.create({ data: wordCreateData(spelling, dict) });
-  } catch {
-    // 并发下另一个请求刚插入了同一拼写：唯一键冲突时改读已存在的行，不要 500（审计 F179）
-    const again = await prisma.word.findUnique({ where: { spelling } });
-    if (again) return again;
-    throw new Error(`建词失败：${spelling}`);
-  }
+  await createWords([spelling]);
+  const created = await prisma.word.findUnique({ where: { spelling } });
+  if (!created) throw new Error(`建词失败：${spelling}`);
+  return created;
 }
 
 /**

@@ -9,6 +9,12 @@ import type { WordAiOpenai } from "@prisma/client";
 export const AI_PROVIDERS = ["deepseek", "openai"] as const;
 export type AiProvider = (typeof AI_PROVIDERS)[number];
 export type AiPreference = "auto" | AiProvider;
+/**
+ * 暂不开放给用户选的厂商（需求 3.4 I2）：OpenAI 只填了约一千个词，选了它，其余两万多个词都只剩词典释义。
+ * 选择器里置灰；`lib/settings.ts` 把存着的、旧页面提交的这个值都当成 DeepSeek。「自动」不受影响。
+ */
+export const CLOSED_PROVIDERS = ["openai"] as const satisfies readonly AiProvider[];
+export const isClosedProvider = (p: AiPreference): p is (typeof CLOSED_PROVIDERS)[number] => (CLOSED_PROVIDERS as readonly string[]).includes(p);
 export const AI_PROVIDER_LABEL: Record<AiProvider, string> = { openai: "OpenAI", deepseek: "DeepSeek" };
 
 /** 两张厂商表结构相同，用 OpenAI 表的行类型代表 */
